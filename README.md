@@ -35,3 +35,7 @@ CI запускает эти же проверки на push/PR. E2E подни�
 Не коммитить реальные .env, ключи и тестовые пароли. .env.example содержит только имена. Публикация репозитория на GitHub не заменяет деплой на Vercel. Баллы и сроки — по выданному силлабусу.
 
 [Карта пяти пар](docs/course-map.md) · [Результат проверки исходной заготовки](docs/verification.md).
+## Что понадобилось при запуске (Windows + WSL Ubuntu)
+- Node 24 ставить через nvm (`nvm install 24`), а не через `apt`: в apt старая версия, а package.json требует Node 24.
+- Если `git clone` по HTTPS падает с ошибкой `gnutls_handshake() failed`, клонировать по SSH: `git clone git@github.com:Lili5256/technical-literacy-PetHelp-LiliaN.git`.
+- Первая фича продукта: http://localhost:3000/today.
