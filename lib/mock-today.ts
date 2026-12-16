@@ -30,7 +30,9 @@ export function getTodayDoses(course: Course = mockCourse): Dose[] {
 }
 
 export function formatTime(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, "0");
+  const hours = date.getHours();
+  const period = hours < 12 ? "AM" : "PM";
+  const h12 = hours % 12 || 12; // 0 -> 12 AM, 12 -> 12 PM
   const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  return `${h12}:${mm} ${period}`;
 }
