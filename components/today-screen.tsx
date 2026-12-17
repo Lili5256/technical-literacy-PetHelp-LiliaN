@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { DoseCardSkeleton } from "@/components/dose-card-skeleton";
 import { ErrorMessage } from "@/components/error-message";
+import { PetCard } from "@/components/pet-card";
 import { TabBar } from "@/components/tab-bar";
 import { TodayDoses } from "@/components/today-doses";
 import { getTodayDoses, mockCourse } from "@/lib/mock-today";
@@ -61,19 +62,7 @@ export function TodayScreen({ state, today = new Date() }: { state: TodayState; 
   return (
     <>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-8 sm:px-6">
-        <section aria-label="Питомец" className="flex flex-col gap-4 rounded-card bg-muted p-4 text-ink">
-          <div className="flex min-w-0 items-center gap-4">
-            <span
-              aria-hidden="true"
-              className="flex size-22 shrink-0 items-center justify-center rounded-pill bg-primary font-display text-heading"
-            >
-              {course.petName.slice(0, 1)}
-            </span>
-            <p className="min-w-0 truncate font-display text-heading-s sm:text-display">{course.petName}</p>
-          </div>
-          <div aria-hidden="true" className="h-px bg-secondary" />
-          <p className="truncate font-mono text-mono text-secondary">{course.petSpecies}</p>
-        </section>
+        <PetCard name={course.petName} species={course.petSpecies} />
 
         <header className="flex min-w-0 flex-col gap-2">
           <h1 className="truncate text-title font-bold text-surface">{course.courseTitle}</h1>
