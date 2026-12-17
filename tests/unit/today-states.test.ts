@@ -31,9 +31,9 @@ describe("TodayScreen states", () => {
     expect(html).not.toContain("Синулокс");
   });
 
-  test("error: «Не удалось загрузить приёмы» and «Повторить» to /today", () => {
+  test("error: «Не получилось загрузить приёмы» and «Повторить» to /today", () => {
     const html = render("error");
-    expect(html).toContain("Не удалось загрузить приёмы");
+    expect(html).toContain("Не получилось загрузить приёмы");
     expect(html).toContain("Повторить");
     expect(html).toContain('href="/today"');
     expect(html).toContain('role="alert"');

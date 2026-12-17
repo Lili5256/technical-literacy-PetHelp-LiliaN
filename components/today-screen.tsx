@@ -41,7 +41,7 @@ function DosesPanel({ state }: { state: TodayState }) {
       return (
         <ErrorMessage
           tone="danger"
-          title="Не удалось загрузить приёмы"
+          title="Не получилось загрузить приёмы"
           description="Проверьте соединение и попробуйте ещё раз."
           action={
             <Button asChild>
