@@ -1,43 +1,85 @@
 import { describe, expect, test } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { TodayScreen } from "@/components/today-screen";
-import { parseTodayState, type TodayState } from "@/lib/today-state";
+import { NOW, barsik } from "./fixtures/courses";
+import { TodayScreen, type TodayView } from "@/components/today-screen";
+import { toTodayDoses } from "@/lib/today/doses";
+import { parseTodayState } from "@/lib/today-state";
 
-const render = (state: TodayState) =>
-  renderToStaticMarkup(createElement(TodayScreen, { state, today: new Date(2026, 11, 17) }));
+const render = (view: TodayView) => renderToStaticMarkup(createElement(TodayScreen, { view, now: NOW }));
 
-describe("TodayScreen states", () => {
-  test("success: doses with «Дал»", () => {
-    const html = render("success");
-    expect(html).toContain("Синулокс");
-    expect(html).toContain("Мелоксидил");
-    expect(html).toContain("Дал");
+const liveView = (course = barsik): TodayView => ({
+  kind: "live",
+  course,
+  doses: toTodayDoses(
+    course.medications,
+    [{ medicationId: "m1", takenAt: "2026-12-17T06:04:00Z", markedBy: "helper-id", authorName: "Анна" }],
+    "owner-id",
+  ),
+});
+
+describe("TodayScreen on live data", () => {
+  test("pet, course title, «День N из M», Moscow date and doses from the database", () => {
+    const html = render(liveView());
+    expect(html).toContain("Барсик");
+    expect(html).toContain("Кот");
+    expect(html).toContain("Лечение Барсика");
+    expect(html).toContain("День 2 из 10");
     expect(html).toContain("17 декабря 2026");
-    expect(html).not.toContain("Не удалось загрузить приёмы");
+    expect(html).toContain("Мелоксидил");
+    expect(html).toContain("Уже дано в 09:04 · Анна");
+    // 09:00 is marked: two «Дал» buttons left, the 14:00 card is Current.
+    expect(html.match(/<button/g)).toHaveLength(2);
+    expect(html.indexOf("bg-accent")).toBeGreaterThan(html.indexOf("Уже дано"));
   });
 
+  test("course not started or finished: no «Дал», link to the course", () => {
+    for (const [startDate, endDate, label] of [
+      ["2026-12-20", "2026-12-25", "Начнётся 20.12"],
+      ["2026-12-01", "2026-12-10", "Курс завершён"],
+    ]) {
+      const html = render(liveView({ ...barsik, startDate, endDate }));
+      expect(html).toContain(label);
+      expect(html).toContain("Сегодня приёмов по этому курсу нет");
+      expect(html).toContain(`href="/courses/${barsik.id}"`);
+      expect(html).not.toContain("<button");
+    }
+  });
+
+  test("no courses: «Курсов пока нет» and «Мои курсы»", () => {
+    const html = render({ kind: "no_courses" });
+    expect(html).toContain("Курсов пока нет");
+    expect(html).toContain('href="/courses"');
+    expect(html).not.toContain("<button");
+  });
+
+  test("load error keeps the title and retries the same course", () => {
+    const html = render({ kind: "error", retryHref: `/today?course=${barsik.id}` });
+    expect(html).toContain("Не получилось загрузить приёмы");
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(`href="/today?course=${barsik.id}"`);
+  });
+});
+
+describe("TodayScreen demo states (?state=)", () => {
   test("loading: skeletons with a screen-reader text", () => {
-    const html = render("loading");
+    const html = render({ kind: "demo", state: "loading" });
     expect(html).toContain("Загружаем приёмы");
     expect(html).toContain('aria-busy="true"');
-    expect(html).not.toContain("Синулокс");
   });
 
   test("empty: «На сегодня приёмов нет» and a link to «Мои курсы»", () => {
-    const html = render("empty");
+    const html = render({ kind: "demo", state: "empty" });
     expect(html).toContain("На сегодня приёмов нет");
     expect(html).toContain('href="/courses"');
-    expect(html).not.toContain("Синулокс");
   });
 
   test("error: «Не получилось загрузить приёмы» and «Повторить» to /today", () => {
-    const html = render("error");
+    const html = render({ kind: "demo", state: "error" });
     expect(html).toContain("Не получилось загрузить приёмы");
     expect(html).toContain("Повторить");
     expect(html).toContain('href="/today"');
     expect(html).toContain('role="alert"');
-    expect(html).not.toContain("Синулокс");
   });
 });
 
