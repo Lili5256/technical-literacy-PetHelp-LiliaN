@@ -19,6 +19,19 @@ describe("CoursesScreen states", () => {
     expect(html).not.toContain("Не удалось загрузить курсы");
   });
 
+  test("success: role from course_members is shown, unknown course has none", () => {
+    const html = renderToStaticMarkup(
+      createElement(CoursesScreen, { state: "success", roles: { "Лечение Барсика": "owner" } }),
+    );
+    expect(html).toContain("Вы — владелец");
+    expect(html).not.toContain("Вы — помощник");
+    const helper = renderToStaticMarkup(
+      createElement(CoursesScreen, { state: "success", roles: { "Лечение Рони": "helper" } }),
+    );
+    expect(helper).toContain("Вы — помощник");
+    expect(render("success")).not.toContain("Вы — ");
+  });
+
   test("loading: skeletons with a screen-reader text", () => {
     const html = render("loading");
     expect(html).toContain("Загружаем курсы");

@@ -1,8 +1,10 @@
 import { PetCard } from "@/components/pet-card";
+import { ROLE_LABELS, type CourseRole } from "@/lib/course-roles";
 import type { TreatmentCourse } from "@/lib/mock-courses";
 
 // Course card: PetCard + yellow course block (Figma «Главная» → «Приём лекарств»). The whole card opens /today.
-export function TreatmentCourseCard({ course }: { course: TreatmentCourse }) {
+// role: the current user's role in this course (course_members); omitted when unknown.
+export function TreatmentCourseCard({ course, role }: { course: TreatmentCourse; role?: CourseRole }) {
   return (
     <a
       href="/today"
@@ -12,6 +14,7 @@ export function TreatmentCourseCard({ course }: { course: TreatmentCourse }) {
         <div className="flex items-center gap-4 rounded-card bg-accent p-4 text-ink">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h2 className="line-clamp-2 break-words text-title font-bold">{course.courseTitle}</h2>
+            {role && <p className="text-caption font-semibold">{ROLE_LABELS[role]}</p>}
             <p className="font-mono text-mono text-accent-ink">
               День {course.courseDay} из {course.courseDays}
             </p>

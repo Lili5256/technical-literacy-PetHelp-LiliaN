@@ -2,10 +2,20 @@ import { test, expect } from "@playwright/test";
 test("стартовый экран и запрос к серверу доступны без ключей", async ({
   page,
 }) => {
+  // Without a session the start page redirects to the login screen.
   await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
   await expect(
     page.getByRole("heading", { name: "PetHelp" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Проверить серверный маршрут" }).click();
+  await expect(page.getByRole("button", { name: "Войти" })).toBeVisible();
+  await page.goto("/api/health");
   await expect(page.locator("body")).toContainText('"ok":true');
+});
+
+test("экраны курса без входа перенаправляют на /login", async ({ page }) => {
+  for (const path of ["/courses", "/today"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login$/);
+  }
 });
