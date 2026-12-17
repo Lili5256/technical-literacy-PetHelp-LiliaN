@@ -77,8 +77,9 @@
 
 ## Расхождения с UI-kit
 - `on-primary` и `line` — имена шаблона, в Figma отдельных переменных нет: это алиасы `ink` и `info`.
-- В Figma у Button типы Primary / Secondary / Secondary Strong / Tertiary; в коде пока варианты shadcn `default` (= Primary), `outline`, `ghost`, `destructive`. `outline`, `ghost` и `destructive` в UI-kit не описаны; Secondary / Secondary Strong / Tertiary в коде ещё не реализованы.
+- В Figma у Button типы Primary / Secondary / Secondary Strong / Tertiary; в коде пока варианты shadcn `default` (= Primary), `tertiary` (= Tertiary), `outline`, `ghost`, `destructive`. `outline`, `ghost` и `destructive` в UI-kit не описаны; Secondary и Secondary Strong в коде ещё не реализованы.
 - Body Strong и Caption Strong — не отдельные токены, а `text-body`/`text-caption` + утилита веса.
 - Disabled в коде — `opacity-50`, в Figma — фон `muted` и текст `secondary`.
 - Компоненты Chip, Dose Card (состояния Upcoming / Current / Taken), Pet Card, Tab Bar, Error Message в коде пока не собраны (этап 4 — только токены). Текущая `DoseCard` в коде отличается от UI-kit: другая раскладка и кнопка «Дал».
-- В `lib/utils.ts` `cn` использует `tailwind-merge` без настройки: он может считать `text-body` и `text-on-primary` одним классом и оставить только последний (размер текста кнопки тогда наследуется). Не исправлено — вне объёма этапа.
+- Известная проблема: `cn` теряет кастомный размер текста рядом с классом цвета (например, `text-mono` у дозы) — исправление в КТ-4.
+- Экран «Сегодня» (спека 003): пустое состояние — структура Error Message в нейтральном тоне (белый фон, обводка `line`), в UI-kit есть только красный вариант; таббар из 2 пунктов («Мои курсы», «Сегодня») вместо 3 — по экранам PRODUCT.md; вместо фото питомца — круг `primary` с первой буквой клички; в коде добавлен вариант Button `tertiary` (= Tertiary UI-kit), у Current-карточки кнопка «Дал» вместо «Принято / Пропущено»; стрелок переключения дня нет.

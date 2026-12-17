@@ -11,6 +11,7 @@ export const buttonVariants = cva(
         default: "bg-primary text-on-primary hover:opacity-90",
         outline: "border border-line bg-surface text-ink hover:opacity-90",
         ghost: "text-ink hover:opacity-90",
+        tertiary: "bg-surface text-ink hover:opacity-90",
         destructive: "bg-danger text-on-primary hover:opacity-90",
       },
       size: { default: "min-h-11", sm: "min-h-9 px-4", lg: "min-h-12 px-6" },

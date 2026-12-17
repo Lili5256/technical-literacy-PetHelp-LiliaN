@@ -64,6 +64,11 @@
   --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
+/* Fixed bottom bar offset: 32px above the home indicator / safe area. */
+@utility bottom-safe {
+  bottom: calc(var(--spacing) * 8 + env(safe-area-inset-bottom));
+}
+
 body { margin: 0; background: var(--color-canvas); color: var(--color-surface); font-family: var(--font-sans); }
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
