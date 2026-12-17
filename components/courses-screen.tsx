@@ -4,11 +4,10 @@ import { ErrorMessage } from "@/components/error-message";
 import { TabBar } from "@/components/tab-bar";
 import { TreatmentCourseCard } from "@/components/treatment-course-card";
 import { TreatmentCourseCardSkeleton } from "@/components/treatment-course-card-skeleton";
-import type { RolesByTitle } from "@/lib/course-roles";
-import { mockCourses } from "@/lib/mock-courses";
+import type { Course } from "@/lib/courses/types";
 import type { TodayState } from "@/lib/today-state";
 
-function CoursesContent({ state, roles }: { state: TodayState; roles: RolesByTitle }) {
+function CoursesContent({ state, courses, now }: { state: TodayState; courses: Course[]; now: Date }) {
   switch (state) {
     case "loading":
       return (
@@ -23,7 +22,7 @@ function CoursesContent({ state, roles }: { state: TodayState; roles: RolesByTit
         <ErrorMessage
           tone="neutral"
           title="Курсов пока нет"
-          description="Сфотографируйте выписку врача — и курс появится здесь."
+          description="Создайте курс по назначению врача — и он появится здесь."
           action={
             <Button asChild>
               <a href="/courses/new">Новый курс</a>
@@ -47,9 +46,9 @@ function CoursesContent({ state, roles }: { state: TodayState; roles: RolesByTit
     default:
       return (
         <ul className="flex flex-col gap-4">
-          {mockCourses.map((course) => (
+          {courses.map((course) => (
             <li key={course.id}>
-              <TreatmentCourseCard course={course} role={roles[course.courseTitle]} />
+              <TreatmentCourseCard course={course} now={now} />
             </li>
           ))}
         </ul>
@@ -58,14 +57,17 @@ function CoursesContent({ state, roles }: { state: TodayState; roles: RolesByTit
 }
 
 // "My courses" screen (PRODUCT.md), layout after the Figma frame «Главная» (8:403).
+// The page decides the state: success with courses from the database, or loading/empty/error.
 // headerAction: slot next to the title (the sign-out form is passed by the page).
 export function CoursesScreen({
   state,
-  roles = {},
+  courses = [],
+  now = new Date(),
   headerAction,
 }: {
   state: TodayState;
-  roles?: RolesByTitle;
+  courses?: Course[];
+  now?: Date;
   headerAction?: ReactNode;
 }) {
   return (
@@ -75,7 +77,12 @@ export function CoursesScreen({
           <h1 className="min-w-0 truncate text-title font-bold text-surface">Мои курсы</h1>
           {headerAction}
         </div>
-        <CoursesContent state={state} roles={roles} />
+        {state === "success" && (
+          <Button asChild>
+            <a href="/courses/new">Новый курс</a>
+          </Button>
+        )}
+        <CoursesContent state={state} courses={courses} now={now} />
         {/* Keeps the last card clear of the fixed tab bar. */}
         <div aria-hidden="true" className="h-32 shrink-0" />
       </main>

@@ -1,6 +1,6 @@
 # Схема данных PetHelp
 
-Миграции: `supabase/migrations/20261217172402_create_core_schema.sql` (таблицы, триггеры) и `20261217172405_rls_policies.sql` (RLS, политики, grant). Демо-данные — `supabase/seed.sql`. Спецификация — `docs/specs/006_schema.md`. ER-диаграмма — FigJam «PetHelp — ER-диаграмма».
+Миграции: `supabase/migrations/20261217172402_create_core_schema.sql` (таблицы, триггеры), `20261217172405_rls_policies.sql` (RLS, политики, grant) и `20261217190631_course_rpc.sql` (функции создания и изменения курса). Демо-данные — `supabase/seed.sql`. Спецификация — `docs/specs/006_schema.md`. ER-диаграмма — FigJam «PetHelp — ER-диаграмма».
 
 ## Таблицы
 
@@ -28,6 +28,16 @@ RLS включён на всех таблицах. `anon` — без прав. `
 
 Функции-помощники (`security definer`, `search_path = ''`): `is_course_member`, `is_course_owner`, `can_mark_medication`, `shares_course_with` — читают `course_members` в обход RLS, чтобы политики не уходили в рекурсию.
 
+## Функции для экранов (RPC)
+
+| Функция | Что делает | Права |
+| --- | --- | --- |
+| `create_course(p_pet_name, p_pet_species, p_title, p_start_date, p_end_date, p_medications jsonb) → uuid` | Создаёт курс и его препараты одной транзакцией; без препаратов — ошибка `PH001`. | `security invoker` (RLS пользователя), execute — только `authenticated`. |
+| `update_course(p_course_id, …, p_medications jsonb) → void` | Меняет курс; препараты с `id` правит, без `id` — добавляет, убранные удаляет. Убрать препарат с отметками нельзя (`PH002`, в `detail` — название). Чужой или несуществующий курс — `PH003`. | То же. |
+
+`p_medications` — массив `{"id"?: uuid, "name", "dose", "dose_time": "HH:MM"}`. Ошибки переводятся в русские сообщения в `lib/courses/db-errors.ts`.
+
 ## Известные ограничения
 - Ошибочную отметку приёма отменить нельзя: UPDATE/DELETE запрещены, а unique (`medication_id`, `taken_on`) не даёт добавить вторую запись. Вне масштаба курса (DECISIONS.md).
 - День отметки считается по Москве (`Europe/Moscow`) для всех пользователей.
+- Удаление курса владельцем удаляет каскадом его препараты и все отметки приёма (предупреждение в подтверждении; DECISIONS.md).

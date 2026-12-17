@@ -14,7 +14,13 @@ test("стартовый экран и запрос к серверу досту
 });
 
 test("экраны курса без входа перенаправляют на /login", async ({ page }) => {
-  for (const path of ["/courses", "/today"]) {
+  for (const path of [
+    "/courses",
+    "/today",
+    "/courses/new",
+    "/courses/11111111-1111-4111-8111-111111111111",
+    "/courses/11111111-1111-4111-8111-111111111111/edit",
+  ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
   }
