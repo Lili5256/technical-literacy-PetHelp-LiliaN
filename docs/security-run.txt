@@ -1,0 +1,158 @@
+PetHelp · проверка доступа в обход интерфейса
+Сервер: https://bjofthoxugcwwusgbfiw.supabase.co
+День по Москве: 2026-12-17
+
+Вход: owner@pethelp.test — HTTP 200, токен получен (<TOKEN_OWNER>)
+Вход: helper@pethelp.test — HTTP 200, токен получен (<TOKEN_HELPER>)
+Вход: other@pethelp.test — HTTP 200, токен получен (<TOKEN_OTHER>)
+Курс «Лечение Барсика»: ec575657-33df-4a29-81dc-eebd1f93a079; препаратов: 3; без отметки сегодня: 1e7b8323-5607-497a-a30a-2a29a82b6691
+
+── 1.1. Без входа: чтение курсов
+   Кто: anon
+   Запрос: GET /rest/v1/courses?select=*
+   Заголовки: apikey: <PUBLISHABLE_KEY>
+   HTTP-статус: 401
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.courses TO anon;","message":"permission denied for table courses"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 401 42501 → OK
+
+── 1.2. Без входа: чтение отметок приёма
+   Кто: anon
+   Запрос: GET /rest/v1/dose_marks?select=*
+   Заголовки: apikey: <PUBLISHABLE_KEY>
+   HTTP-статус: 401
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT SELECT ON public.dose_marks TO anon;","message":"permission denied for table dose_marks"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 401 42501 → OK
+
+── 2.1. other (не участник) читает курсы
+   Кто: other
+   Запрос: GET /rest/v1/courses?select=*
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_OTHER>
+   HTTP-статус: 200
+   Ответ: []
+   Ожидалось: 200 [] · получилось: 200 [] → OK
+
+── 2.2. other (не участник) читает препараты
+   Кто: other
+   Запрос: GET /rest/v1/medications?select=*
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_OTHER>
+   HTTP-статус: 200
+   Ответ: []
+   Ожидалось: 200 [] · получилось: 200 [] → OK
+
+── 3. other меняет название курса Барсика (то же значение)
+   Кто: other
+   Запрос: PATCH /rest/v1/courses?id=eq.ec575657-33df-4a29-81dc-eebd1f93a079
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_OTHER>
+   Prefer: return=representation
+   Тело запроса: {"title":"Лечение Барсика"}
+   HTTP-статус: 200
+   Ответ: []
+   Ожидалось: 200 [] или 401 42501 или 403 42501 · получилось: 200 [] → OK
+
+── 4. helper меняет дозу препарата Барсика (то же значение)
+   Кто: helper
+   Запрос: PATCH /rest/v1/medications?id=eq.1e7b8323-5607-497a-a30a-2a29a82b6691
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=representation
+   Тело запроса: {"dose":"250 мг, 1 таблетка"}
+   HTTP-статус: 200
+   Ответ: []
+   Ожидалось: 200 [] или 401 42501 или 403 42501 · получилось: 200 [] → OK
+
+── 5.1. helper добавляет себя владельцем в курс Барсика
+   Кто: helper
+   Запрос: POST /rest/v1/course_members
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=minimal
+   Тело запроса: {"course_id":"ec575657-33df-4a29-81dc-eebd1f93a079","user_id":"eb85f9f8-c138-45da-8843-e21036169239","role":"owner"}
+   HTTP-статус: 403
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.course_members TO authenticated;","message":"permission denied for table course_members"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 → OK
+
+── 5.2. helper меняет свою роль на owner
+   Кто: helper
+   Запрос: PATCH /rest/v1/course_members?course_id=eq.ec575657-33df-4a29-81dc-eebd1f93a079&user_id=eq.eb85f9f8-c138-45da-8843-e21036169239
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=representation
+   Тело запроса: {"role":"owner"}
+   HTTP-статус: 403
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.course_members TO authenticated;","message":"permission denied for table course_members"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 → OK
+
+── 6.1. owner создаёт курс с пустой кличкой напрямую
+   Кто: owner
+   Запрос: POST /rest/v1/courses
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_OWNER>
+   Prefer: return=minimal
+   Тело запроса: {"pet_name":"","pet_species":"cat","title":"Проверка безопасности","start_date":"2026-12-17","end_date":"2026-12-17"}
+   HTTP-статус: 400
+   Ответ: {"code":"23514","details":null,"hint":null,"message":"new row for relation \"courses\" violates check constraint \"courses_pet_name_check\""}
+   Ожидалось: 400 23514 · получилось: 400 23514 → OK
+
+── 6.2. owner создаёт курс с концом раньше начала напрямую
+   Кто: owner
+   Запрос: POST /rest/v1/courses
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_OWNER>
+   Prefer: return=minimal
+   Тело запроса: {"pet_name":"Проверка","pet_species":"cat","title":"Проверка безопасности","start_date":"2026-12-17","end_date":"2026-12-16"}
+   HTTP-статус: 400
+   Ответ: {"code":"23514","details":null,"hint":null,"message":"new row for relation \"courses\" violates check constraint \"courses_dates_check\""}
+   Ожидалось: 400 23514 · получилось: 400 23514 → OK
+
+── 7.1. helper отмечает приём (первый раз)
+   Кто: helper
+   Запрос: POST /rest/v1/dose_marks
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=minimal
+   Тело запроса: {"medication_id":"1e7b8323-5607-497a-a30a-2a29a82b6691"}
+   HTTP-статус: 201
+   Ответ: <пусто>
+   Ожидалось: 201 · получилось: 201 → OK
+
+── 7.2. helper отмечает тот же приём второй раз
+   Кто: helper
+   Запрос: POST /rest/v1/dose_marks
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=minimal
+   Тело запроса: {"medication_id":"1e7b8323-5607-497a-a30a-2a29a82b6691"}
+   HTTP-статус: 409
+   Ответ: {"code":"23505","details":null,"hint":null,"message":"duplicate key value violates unique constraint \"dose_marks_once_per_day\""}
+   Ожидалось: 409 23505 · получилось: 409 23505 → OK
+
+── 8.1. helper отмечает приём с подставным taken_at
+   Кто: helper
+   Запрос: POST /rest/v1/dose_marks
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=minimal
+   Тело запроса: {"medication_id":"1e7b8323-5607-497a-a30a-2a29a82b6691","taken_at":"2020-01-01T00:00:00Z"}
+   HTTP-статус: 403
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.dose_marks TO authenticated;","message":"permission denied for table dose_marks"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 → OK
+
+── 8.2. helper отмечает приём с подставным taken_on (вчера)
+   Кто: helper
+   Запрос: POST /rest/v1/dose_marks
+   Заголовки: apikey: <PUBLISHABLE_KEY>, Authorization: Bearer <TOKEN_HELPER>
+   Prefer: return=minimal
+   Тело запроса: {"medication_id":"1e7b8323-5607-497a-a30a-2a29a82b6691","taken_on":"2026-12-16"}
+   HTTP-статус: 403
+   Ответ: {"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.dose_marks TO authenticated;","message":"permission denied for table dose_marks"}
+   Ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 → OK
+
+══ Сводка: ожидалось / получилось
+1.1  OK    ожидалось: 401 42501 или 403 42501 · получилось: 401 42501 — Без входа: чтение курсов
+1.2  OK    ожидалось: 401 42501 или 403 42501 · получилось: 401 42501 — Без входа: чтение отметок приёма
+2.1  OK    ожидалось: 200 [] · получилось: 200 [] — other (не участник) читает курсы
+2.2  OK    ожидалось: 200 [] · получилось: 200 [] — other (не участник) читает препараты
+3    OK    ожидалось: 200 [] или 401 42501 или 403 42501 · получилось: 200 [] — other меняет название курса Барсика (то же значение)
+4    OK    ожидалось: 200 [] или 401 42501 или 403 42501 · получилось: 200 [] — helper меняет дозу препарата Барсика (то же значение)
+5.1  OK    ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 — helper добавляет себя владельцем в курс Барсика
+5.2  OK    ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 — helper меняет свою роль на owner
+6.1  OK    ожидалось: 400 23514 · получилось: 400 23514 — owner создаёт курс с пустой кличкой напрямую
+6.2  OK    ожидалось: 400 23514 · получилось: 400 23514 — owner создаёт курс с концом раньше начала напрямую
+7.1  OK    ожидалось: 201 · получилось: 201 — helper отмечает приём (первый раз)
+7.2  OK    ожидалось: 409 23505 · получилось: 409 23505 — helper отмечает тот же приём второй раз
+8.1  OK    ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 — helper отмечает приём с подставным taken_at
+8.2  OK    ожидалось: 401 42501 или 403 42501 · получилось: 403 42501 — helper отмечает приём с подставным taken_on (вчера)
+
+Всего: 14 · FAIL: 0 · SKIPPED: 0
