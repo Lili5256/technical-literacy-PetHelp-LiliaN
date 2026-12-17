@@ -1,9 +1,84 @@
-# Визуальные правила — заготовка
+# Визуальные правила PetHelp
 
-Источник: <ссылка на свой UI-kit и версия>. Цвета, типографика, радиусы и тени объявлены в app/globals.css через @theme. Замените базовые значения своими на паре 4.
+Источник: Figma-файл **Pethelp** — https://www.figma.com/design/fwPXVZyiwUaThmDnZrIuuF/Pethelp, фрейм **Ui-kit** (блок «UI kit v1»), версия «Этап 4 — имена отступов» (17.12.2026). Коллекции переменных: Primitives (сырые значения, скрыты из пикеров) и Semantic (алиасы, их имена в коде). Все токены объявлены в `app/globals.css` через `@theme`; CSS-имена совпадают с WEB code syntax переменных Semantic.
 
-| Токен | Значение | Стиль UI-kit |
+## Цвета
+
+| Токен (Tailwind) | Значение | Переменная UI-kit | Где используется |
+| --- | --- | --- | --- |
+| `canvas` | #1A1A1A | color/canvas | фон экранов, плашка выбранного дня |
+| `ink` | #000000 | color/ink | основной текст на светлом, иконки, линии |
+| `secondary` | #000000 60% | color/text/secondary | вторичный текст на светлом, неактивные вкладки |
+| `surface` | #FFFFFF | color/surface | белые карточки и кнопки, белый текст на тёмном фоне |
+| `on-canvas-muted` | #FFFFFF 60% | color/text/on-canvas-muted | вторичный текст на тёмном фоне («День 2 из 10») |
+| `muted` | #F6F6F8 | color/muted | светлые панели, карточка питомца, неактивная кнопка |
+| `neutral` | #E1E1E1 | color/neutral | серый блок, заглушки |
+| `primary` | #EF9D42 | color/primary | оранжевые кнопки, активная вкладка, акцентный текст |
+| `accent` | #F8E297 | color/accent | жёлтые карточки, кнопка «План лечения» |
+| `accent-strong` | #F1D472 | color/accent-strong | кнопка «Пропущено» |
+| `accent-ink` | #6B5A1E | color/accent-ink | текст и линии на жёлтом |
+| `info-soft` | #D4DDF5 | color/info-soft | карточки стопки |
+| `info` | #BBCAF1 | color/info | голубые блоки, обводки карточек |
+| `info-ink` | #3E4C78 | color/info-ink | текст и линии на голубом и в белых карточках |
+| `danger-soft` | #EF8888 | color/danger-soft | фон предупреждения |
+| `danger` | #DC4646 | color/danger | обводка предупреждения |
+| `success` | #8DD17A | color/success | галочка «Принято», точки календаря |
+| `scrim` | #000000 60% | color/bg/scrim | затемнение под шторками |
+| `on-primary` | = `ink` | — (алиас шаблона) | текст на оранжевой кнопке |
+| `line` | = `info` | — (алиас шаблона) | обводки карточек и полей |
+
+## Радиусы, отступы, тень
+
+| Токен | Значение | Переменная / стиль UI-kit |
 | --- | --- | --- |
-| primary | <из @theme> | <стиль> |
+| `rounded-control` | 7px | radius/control — поля, мелкие элементы |
+| `rounded-button` | 12px | radius/button — прямоугольные кнопки |
+| `rounded-card` | 20px | radius/card — карточки и блоки |
+| `rounded-sheet` | 24px | radius/sheet — только верхние углы шторок |
+| `rounded-pill` | 9999px | radius/pill — чипы, сегмент, таббар, круглые кнопки, аватары |
+| `*-2` | 8px | spacing/8 → `var(--spacing-2)` |
+| `*-4` | 16px | spacing/16 → `var(--spacing-4)` |
+| `*-6` | 24px | spacing/24 → `var(--spacing-6)` |
+| `*-8` | 32px | spacing/32 → `var(--spacing-8)` |
+| `shadow-card` | 0 4px 4px #B5C2E5 | эффект-стиль Shadow/Card |
 
-Запреты: не добавлять прямые цвета в компоненты; не создавать новый радиус вне токенов; интерактивные элементы — button/a, не div с onClick. Дополнить под свой продукт.
+## Типографика
+
+| Классы | Размер / межстрочный | Текстовый стиль UI-kit |
+| --- | --- | --- |
+| `font-display text-display` | 48 / 56, Unbounded | Display |
+| `text-title font-bold` | 32 / 40, Inter Bold | Title |
+| `font-display text-heading` | 24 / 32, Unbounded | Heading |
+| `font-display text-heading-s` | 20 / 28, Unbounded | Heading S |
+| `font-display text-label` | 16 / 20, Unbounded | Label |
+| `font-display text-label-s` | 13 / 16, Unbounded | Label S |
+| `text-body` | 16 / 24, Inter | Body |
+| `text-body font-bold` | 16 / 24, Inter Bold | Body Strong |
+| `text-caption` | 12 / 16, Inter | Caption |
+| `text-caption font-semibold` | 12 / 16, Inter Semi Bold | Caption Strong |
+| `font-mono text-mono` | 13 / 18, JetBrains Mono | Mono |
+
+Шрифты подключены через `next/font/google` в `app/layout.tsx` (латиница + кириллица); `font-sans` = Inter (по умолчанию в `body`).
+
+## Правила
+- Фон приложения — `canvas`. Текст прямо на нём — `text-surface`, вторичный — `text-on-canvas-muted`. В `body` цвет текста белый.
+- Внутри белых и светлых карточек текст задаётся явно: `text-ink` на карточке, вторичный — `text-secondary`. На наследование от `body` не полагаться.
+- Hover кнопок — opacity 90% (`hover:opacity-90`), отдельных цветов наведения и нажатия нет.
+- Прозрачность — только через токены (`secondary`, `on-canvas-muted`, `scrim`), не через `opacity-*` у текста и фонов (исключение — hover кнопок).
+- Отступы — только шкала 8/16/24/32 (`2/4/6/8`). Зона нажатия — не меньше 44×44 (`min-h-11`).
+- Контраст текста ≥ 4.5:1: `secondary` на белом 5.7:1, `on-canvas-muted` на `canvas` 6.9:1, `primary` на `canvas` 7.9:1, `accent-ink` на `accent` 5.3:1, `info-ink` на `info` 5.1:1.
+
+## Запреты
+- Не писать в компонентах hex, `rgb()`, произвольные значения (`text-[15px]`, `rounded-[10px]`, `p-[13px]`) — только токены.
+- Не создавать новый радиус, цвет или размер текста вне `@theme`; новый токен сначала появляется в UI-kit Figma.
+- Не объявлять `--spacing-*` в `@theme`: это переопределит шкалу Tailwind (`mt-8` станет 8px вместо 32px).
+- Не использовать отступы вне шкалы (`*-1`, `*-3`, `*-5`, `*-10`, `*-12`).
+- Не делать кликабельный `div` с `onClick` — только `button` или `a`.
+
+## Расхождения с UI-kit
+- `on-primary` и `line` — имена шаблона, в Figma отдельных переменных нет: это алиасы `ink` и `info`.
+- В Figma у Button типы Primary / Secondary / Secondary Strong / Tertiary; в коде пока варианты shadcn `default` (= Primary), `outline`, `ghost`, `destructive`. `outline`, `ghost` и `destructive` в UI-kit не описаны; Secondary / Secondary Strong / Tertiary в коде ещё не реализованы.
+- Body Strong и Caption Strong — не отдельные токены, а `text-body`/`text-caption` + утилита веса.
+- Disabled в коде — `opacity-50`, в Figma — фон `muted` и текст `secondary`.
+- Компоненты Chip, Dose Card (состояния Upcoming / Current / Taken), Pet Card, Tab Bar, Error Message в коде пока не собраны (этап 4 — только токены). Текущая `DoseCard` в коде отличается от UI-kit: другая раскладка и кнопка «Дал».
+- В `lib/utils.ts` `cn` использует `tailwind-merge` без настройки: он может считать `text-body` и `text-on-primary` одним классом и оставить только последний (размер текста кнопки тогда наследуется). Не исправлено — вне объёма этапа.

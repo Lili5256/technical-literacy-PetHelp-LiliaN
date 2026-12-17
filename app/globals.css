@@ -1,27 +1,72 @@
 @import "tailwindcss";
+
+/* Design tokens. Names and values mirror the Semantic collection of the Figma UI-kit
+   (WEB code syntax). Spacing is not declared: the Tailwind scale 2/4/6/8 = 8/16/24/32 px. */
 @theme {
- --color-primary: #E2D4C3;
- --color-primary-hover: #86351f;
- --color-on-primary: #ffffff;
- --color-surface: #ffffff;
- --color-canvas: #f7f5f2;
- --color-muted: #eee9e2;
- --color-line: #d8d1c8;
- --color-ink: #25231f;
- --color-secondary: #625b52;
- --color-danger: #a52121;
- --color-success: #276445;
- --radius-control: 0.65rem;
- --radius-card: 1.1rem;
- --text-display: clamp(2rem, 5vw, 3.6rem);
- --text-title: 1.5rem;
- --text-body: 1rem;
- --text-caption: 0.875rem;
- --shadow-card: 0 5px 25px rgb(37 35 31 / 0.05);
+  /* Colors */
+  --color-canvas: #1a1a1a;
+  --color-ink: #000000;
+  --color-secondary: rgb(0 0 0 / 0.6);
+  --color-surface: #ffffff;
+  --color-on-canvas-muted: rgb(255 255 255 / 0.6);
+  --color-muted: #f6f6f8;
+  --color-neutral: #e1e1e1;
+  --color-primary: #ef9d42;
+  --color-accent: #f8e297;
+  --color-accent-strong: #f1d472;
+  --color-accent-ink: #6b5a1e;
+  --color-info-soft: #d4ddf5;
+  --color-info: #bbcaf1;
+  --color-info-ink: #3e4c78;
+  --color-danger-soft: #ef8888;
+  --color-danger: #dc4646;
+  --color-success: #8dd17a;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  /* Template names kept as aliases (not separate colors in Figma) */
+  --color-on-primary: var(--color-ink);
+  --color-line: var(--color-info);
+
+  /* Radii */
+  --radius-control: 7px;
+  --radius-button: 12px;
+  --radius-card: 20px;
+  --radius-sheet: 24px;
+  --radius-pill: 9999px;
+
+  /* Text styles: size / line height */
+  --text-display: 3rem;
+  --text-display--line-height: 3.5rem;
+  --text-title: 2rem;
+  --text-title--line-height: 2.5rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 2rem;
+  --text-heading-s: 1.25rem;
+  --text-heading-s--line-height: 1.75rem;
+  --text-label: 1rem;
+  --text-label--line-height: 1.25rem;
+  --text-label-s: 0.8125rem;
+  --text-label-s--line-height: 1rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.125rem;
+
+  /* Effects */
+  --shadow-card: 0 4px 4px #b5c2e5;
 }
-body { margin: 0; background: var(--color-canvas); color: var(--color-ink); font-family: Arial, sans-serif; }
+
+/* Font families come from next/font CSS variables set on <html> (app/layout.tsx). */
+@theme inline {
+  --font-sans: var(--font-inter), sans-serif;
+  --font-display: var(--font-unbounded), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+body { margin: 0; background: var(--color-canvas); color: var(--color-surface); font-family: var(--font-sans); }
 * { box-sizing: border-box; }
 button, input, select, textarea { font: inherit; }
-input, select, textarea { width:100%; border:1px solid var(--color-line); border-radius:var(--radius-control); padding:0.7rem; background:var(--color-surface); }
+input, select, textarea { width:100%; border:1px solid var(--color-line); border-radius:var(--radius-control); min-height:2.75rem; padding:calc(var(--spacing) * 2) calc(var(--spacing) * 4); background:var(--color-surface); color:var(--color-ink); }
 a, button { touch-action: manipulation; }
 label { display:block; }

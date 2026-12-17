@@ -17,9 +17,9 @@ export default function TodayPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-5 py-12">
-      <p className="text-caption font-semibold text-secondary">Сегодня</p>
-      <h1 className="mt-2 text-title font-semibold">{mockCourse.petName}</h1>
+    <main className="mx-auto max-w-2xl px-4 py-8">
+      <p className="text-caption font-semibold text-on-canvas-muted">Сегодня</p>
+      <h1 className="mt-2 text-title font-bold text-surface">{mockCourse.petName}</h1>
       <section className="mt-6 grid gap-4" aria-label="Приёмы на сегодня">
         {doses.map((d) => (
           <DoseCard

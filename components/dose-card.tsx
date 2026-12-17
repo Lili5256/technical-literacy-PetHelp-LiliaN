@@ -13,11 +13,11 @@ export interface DoseCardProps {
 export function DoseCard({ medication, dose, time, givenAt, onGive }: DoseCardProps) {
   const given = givenAt !== undefined;
   return (
-    <article className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 shadow-card">
+    <article className="flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-4 text-ink shadow-card">
       <div>
         <p className="text-caption font-semibold text-secondary">{time}</p>
-        <h2 className="mt-1 text-title font-semibold">{medication}</h2>
-        <p className="mt-1 text-body text-secondary">{dose}</p>
+        <h2 className="mt-2 font-display text-heading">{medication}</h2>
+        <p className="mt-2 text-body text-secondary">{dose}</p>
       </div>
       {given ? (
         <p className="text-body font-semibold text-success">Дано в {givenAt}</p>

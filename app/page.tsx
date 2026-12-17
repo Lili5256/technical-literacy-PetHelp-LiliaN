@@ -2,17 +2,17 @@ import { CourseCard } from "@/components/course-card";
 import { Button } from "@/components/ui/button";
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12">
+    <main className="mx-auto max-w-5xl px-4 py-8">
       <p className="text-caption font-semibold text-primary">
         ТЕХНИЧЕСКАЯ ГРАМОТНОСТЬ · СТАРТОВЫЙ ПРОЕКТ
       </p>
-      <h1 className="mt-5 text-display font-semibold">PetHelp</h1>
-      <p className="mt-5 max-w-2xl text-body text-secondary">
+      <h1 className="mt-4 font-display text-display">PetHelp</h1>
+      <p className="mt-4 max-w-2xl text-body text-on-canvas-muted">
         Проект запущен. Здесь появится ваш продукт: начните с идеи, прочитайте
         структуру и измените заголовок руками.
       </p>
       <section
-        className="mt-10 grid gap-5 sm:grid-cols-2"
+        className="mt-8 grid gap-4 sm:grid-cols-2"
         aria-label="Примеры компонентов"
       >
         <CourseCard
@@ -36,7 +36,7 @@ export default function Home() {
           <a href="/today">Сегодня</a>
         </Button>
       </div>
-      <p className="mt-8 text-caption text-secondary">
+      <p className="mt-8 text-caption text-on-canvas-muted">
         Для первого запуска база и ключ модели не нужны. PRODUCT.md, CLAUDE.md и
         DECISIONS.md заполняются на занятиях.
       </p>

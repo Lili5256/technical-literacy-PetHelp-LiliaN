@@ -42,3 +42,10 @@
 Исход: откачено (git revert).
 Почему: нарушен критерий спецификации 001 (ЧЧ:ММ), упал тест formatTime.
 Проверка: после revert npm test зелёный, на /today время 09:00, 14:00, 21:00.
+## 17.12.2026 · Этап 4 · Дизайн-токены из Figma
+Решение: токены `@theme` в `app/globals.css` повторяют переменные Semantic UI-kit Figma (18 цветов, 5 радиусов, 11 текстовых стилей, Shadow/Card); прозрачность только в токенах (`secondary`, `on-canvas-muted`, `scrim`); шрифты Inter / Unbounded / JetBrains Mono через `next/font/google`; текст на тёмном фоне — `surface` / `on-canvas-muted`, в карточках — явно `text-ink`; отступы — шкала Tailwind 2/4/6/8 = 8/16/24/32 px без `--spacing-*` в `@theme`; hover кнопок — `opacity-90`.
+Отклонённая альтернатива: отдельный цвет наведения `--color-primary-hover` и Pressed-цвета; объявить `--spacing-8` и т. п. в `@theme` (ломает шкалу Tailwind).
+Предложил: агент (Claude Code) — перенос токенов, алиасы `on-primary`/`line`, отказ от `--spacing-*` в `@theme`, текст на canvas через `surface`; человек — hover через прозрачность вместо отдельного цвета и правило «отдельных цветов наведения и нажатия нет».
+Исход: принято с правками человека (hover через opacity).
+Почему: один источник правды — UI-kit Figma; меньше цветов — меньше расхождений; тёмный фон требует светлого текста вне карточек.
+Проверка: typecheck, test, build, e2e; grep без hex и off-scale отступов в `app/` и `components/`; скриншоты «/» и «/today».
