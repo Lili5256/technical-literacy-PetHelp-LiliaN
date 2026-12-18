@@ -118,16 +118,15 @@ export async function createCourse(_prev: CourseFormState, formData: FormData): 
 
   // The form creates a new pet for every course. create_course takes a pet id, so the pet is
   // inserted first; if the course fails, the pet (it has no courses yet) is removed again.
+  // The id is made here and the insert has no .select(): INSERT … RETURNING would check the select
+  // policy, whose stable function can_read_pet does not see the row inserted by the same statement (42501).
   let petId: string | null = null;
   let courseId: string | null = null;
   try {
-    const pet = await supabase
-      .from("pets")
-      .insert({ name: input.petName, species: input.petSpecies })
-      .select("id")
-      .single();
+    const newPetId = crypto.randomUUID();
+    const pet = await supabase.from("pets").insert({ id: newPetId, name: input.petName, species: input.petSpecies });
     if (pet.error) return { values: input, ...courseSaveError(pet.error) };
-    petId = pet.data.id as string;
+    petId = newPetId;
 
     // Course, stage and medications are inserted in one transaction by the create_course function.
     const { data, error } = await supabase.rpc("create_course", rpcArgs(input, petId));
