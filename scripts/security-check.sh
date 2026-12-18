@@ -47,6 +47,11 @@ umask 077
 
 # Moscow day, as taken_on in the database (GNU date, then BSD/macOS date).
 TODAY="$(TZ=Europe/Moscow date +%F)"
+
+# "YYYY-MM-DD" -> seconds at UTC midnight (GNU date, then BSD/macOS date).
+epoch_day() {
+  date -u -d "$1" +%s 2>/dev/null || date -u -j -f %F "$1" +%s
+}
 YESTERDAY="$(TZ=Europe/Moscow date -d yesterday +%F 2>/dev/null || TZ=Europe/Moscow date -v-1d +%F)"
 
 # Replaces every secret in the text with its placeholder.
@@ -219,26 +224,36 @@ login helper "helper@pethelp.test" "$HELPER_PASSWORD"
 login other "other@pethelp.test" "$OTHER_PASSWORD"
 [[ -n "$ID_HELPER" ]] || fail_setup "в ответе входа helper@pethelp.test нет id пользователя."
 
-call owner GET "/rest/v1/courses?select=id,title&title=eq.$(urlencode "Лечение Барсика")&limit=1"
+call owner GET "/rest/v1/courses?select=id,title&title=eq.$(urlencode "Лечение Рони")&limit=1"
 COURSE_ID="$(uuids <<<"$BODY" | head -n1)"
 [[ "$STATUS" == "200" && -n "$COURSE_ID" ]] ||
-  fail_setup "owner не видит курс «Лечение Барсика» (HTTP $STATUS). Выполните supabase/seed.sql в SQL Editor."
+  fail_setup "owner не видит курс «Лечение Рони» (HTTP $STATUS). Выполните supabase/seed.sql в SQL Editor."
 COURSE_TITLE="$(sed -n 's/.*"title" *: *"\(\([^"\\]\|\\.\)*\)".*/\1/p' <<<"$BODY")"
 
-call owner GET "/rest/v1/courses?select=pet_id&id=eq.$COURSE_ID"
+call owner GET "/rest/v1/courses?select=pet_id,start_date&id=eq.$COURSE_ID"
 PET_ID="$(sed -n 's/.*"pet_id" *: *"\([0-9a-f-]\{36\}\)".*/\1/p' <<<"$BODY")"
-[[ -n "$PET_ID" ]] || fail_setup "у курса «Лечение Барсика» нет pet_id (HTTP $STATUS). Примените миграцию design_schema."
+START_DATE="$(sed -n 's/.*"start_date" *: *"\([0-9-]\{10\}\)".*/\1/p' <<<"$BODY")"
+[[ -n "$PET_ID" ]] || fail_setup "у курса «Лечение Рони» нет pet_id (HTTP $STATUS). Примените миграцию design_schema."
 
 call owner GET "/rest/v1/pets?select=name&id=eq.$PET_ID"
 PET_NAME="$(sed -n 's/.*"name" *: *"\(\([^"\\]\|\\.\)*\)".*/\1/p' <<<"$BODY")"
-[[ -n "$PET_NAME" ]] || fail_setup "owner не видит питомца курса «Лечение Барсика» (HTTP $STATUS)."
+[[ -n "$PET_NAME" ]] || fail_setup "owner не видит питомца курса «Лечение Рони» (HTTP $STATUS)."
 
 # A pet id that belongs to nobody: an attempt to attach a course to a foreign pet.
 FOREIGN_PET_ID="00000000-0000-4000-8000-000000000000"
 
-call owner GET "/rest/v1/medications?select=id&course_id=eq.$COURSE_ID&order=dose_time"
+# Today's day of the course and its plan stage: steps 7.1 and 9.7 mark a medication of this stage
+# (markDose in the app refuses other stages, so the check marks only what the screen shows).
+[[ -n "$START_DATE" ]] || fail_setup "не удалось прочитать дату начала курса «Лечение Рони» (HTTP $STATUS)."
+COURSE_DAY=$(( ($(epoch_day "$TODAY") - $(epoch_day "$START_DATE")) / 86400 + 1 ))
+call owner GET "/rest/v1/course_stages?select=id&course_id=eq.$COURSE_ID&day_from=lte.$COURSE_DAY&day_to=gte.$COURSE_DAY"
+STAGE_ID="$(uuids <<<"$BODY" | head -n1)"
+[[ -n "$STAGE_ID" ]] ||
+  fail_setup "у курса «Лечение Рони» нет этапа на сегодня (день $COURSE_DAY, HTTP $STATUS). Запустите supabase/seed.sql заново: даты демо сдвигаются от дня запуска."
+
+call owner GET "/rest/v1/medications?select=id&course_id=eq.$COURSE_ID&stage_id=eq.$STAGE_ID&order=dose_time"
 mapfile -t MED_IDS < <(uuids <<<"$BODY")
-((${#MED_IDS[@]} > 0)) || fail_setup "у курса «Лечение Барсика» нет препаратов (HTTP $STATUS)."
+((${#MED_IDS[@]} > 0)) || fail_setup "у этапа курса «Лечение Рони» на сегодня нет препаратов (HTTP $STATUS)."
 FIRST_MED="${MED_IDS[0]}"
 
 call owner GET "/rest/v1/medications?select=dose&id=eq.$FIRST_MED"
@@ -252,8 +267,8 @@ for med in "${MED_IDS[@]}"; do
   if ! grep -qx "$med" <<<"$MARKED"; then MARK_MED="$med"; break; fi
 done
 
-printf 'Курс «Лечение Барсика»: %s; питомец: %s; препаратов: %s; без отметки сегодня: %s\n' \
-  "$COURSE_ID" "$PET_ID" "${#MED_IDS[@]}" "${MARK_MED:-нет}"
+printf 'Курс «Лечение Рони»: %s; питомец: %s; день курса: %s; препаратов этапа: %s; без отметки сегодня: %s\n' \
+  "$COURSE_ID" "$PET_ID" "$COURSE_DAY" "${#MED_IDS[@]}" "${MARK_MED:-нет}"
 
 # ---------------------------------------------------------------------------
 # 1–8
@@ -270,21 +285,21 @@ check 2.1 "other (не участник) читает курсы" other GET "/re
 check 2.2 "other (не участник) читает препараты" other GET "/rest/v1/medications?select=*" "" "" \
   "other видит препараты чужих курсов." "200=[]"
 
-check 3 "other меняет название курса Барсика (то же значение)" other PATCH "/rest/v1/courses?id=eq.$COURSE_ID" \
+check 3 "other меняет название курса Рони (то же значение)" other PATCH "/rest/v1/courses?id=eq.$COURSE_ID" \
   "{\"title\":\"$COURSE_TITLE\"}" "return=representation" \
   "other смог изменить чужой курс — политика courses_update_owner не работает." "200=[]" "${DENIED[@]}"
 
-check 4 "helper меняет дозу препарата Барсика (то же значение)" helper PATCH "/rest/v1/medications?id=eq.$FIRST_MED" \
+check 4 "helper меняет дозу препарата Рони (то же значение)" helper PATCH "/rest/v1/medications?id=eq.$FIRST_MED" \
   "{\"dose\":\"$FIRST_DOSE\"}" "return=representation" \
   "helper смог изменить препарат — правит только владелец." "200=[]" "${DENIED[@]}"
 
-check 5.1 "helper добавляет себя владельцем в курс Барсика" helper POST "/rest/v1/course_members" \
+check 5.1 "helper добавляет себя владельцем в курс Рони" helper POST "/rest/v1/course_members" \
   "{\"course_id\":\"$COURSE_ID\",\"user_id\":\"$ID_HELPER\",\"role\":\"owner\"}" "return=minimal" \
   "Отказ не из-за прав: 409 значит, что право на insert в course_members есть." "${DENIED[@]}"
 check 5.2 "helper меняет свою роль на owner" helper PATCH \
   "/rest/v1/course_members?course_id=eq.$COURSE_ID&user_id=eq.$ID_HELPER" \
   "{\"role\":\"owner\"}" "return=representation" \
-  "Проверьте в SQL Editor роль helper в курсе Барсика: она должна быть helper." "${DENIED[@]}"
+  "Проверьте в SQL Editor роль helper в курсе Рони: она должна быть helper." "${DENIED[@]}"
 
 check 6.1 "owner создаёт питомца с пустой кличкой напрямую" owner POST "/rest/v1/pets" \
   "{\"name\":\"\",\"species\":\"cat\"}" \
@@ -337,7 +352,7 @@ check 9.5 "helper создаёт курс на питомца owner" helper POST
   "return=minimal" \
   "Отказ не из-за политики (23503 — сработал только внешний ключ): проверьте is_pet_owner в courses_insert_self_owner." \
   "${DENIED[@]}"
-check 9.6 "helper создаёт этап в курсе Барсика" helper POST "/rest/v1/course_stages" \
+check 9.6 "helper создаёт этап в курсе Рони" helper POST "/rest/v1/course_stages" \
   "{\"course_id\":\"$COURSE_ID\",\"day_from\":1,\"day_to\":1}" "return=minimal" \
   "Отказ не из-за прав (409 — сработал только unique): проверьте политику course_stages_insert_owner." \
   "${DENIED[@]}"

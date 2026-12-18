@@ -7,6 +7,7 @@ export const MARK_ERROR_MESSAGES = {
   failed: "Не удалось отметить приём. Попробуйте ещё раз",
   forbidden: "Не удалось отметить приём: курс не найден или у вас нет доступа",
   inactive: "Сегодня приёмов по этому курсу нет",
+  otherStage: "Этого приёма нет в плане на сегодня: он из другого этапа лечения",
 } as const;
 
 export type MarkErrorKind = "already" | "forbidden" | "failed";

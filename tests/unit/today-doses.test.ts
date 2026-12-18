@@ -60,14 +60,41 @@ describe("marks: «Уже дано» and who marked", () => {
 });
 
 describe("pickDefaultCourse", () => {
-  test("earliest start date, then title; none without courses", () => {
+  const TODAY = "2026-12-18";
+  const c = (id: string, startDate: string, endDate: string, title = "Курс") => ({ id, startDate, endDate, title });
+
+  test("a course running today wins over upcoming and finished ones", () => {
     expect(
-      pickDefaultCourse([
-        { id: "late", startDate: "2026-12-16", title: "А" },
-        { id: "b", startDate: "2026-12-13", title: "Б" },
-        { id: "a", startDate: "2026-12-13", title: "А" },
-      ]),
+      pickDefaultCourse(
+        [
+          c("past", "2025-06-15", "2025-06-15"),
+          c("soon", "2026-12-19", "2026-12-28"),
+          c("now", "2026-12-17", "2026-12-26"),
+        ],
+        TODAY,
+      ),
+    ).toBe("now");
+  });
+
+  test("several running courses: earliest start, then title", () => {
+    expect(
+      pickDefaultCourse(
+        [c("late", "2026-12-18", "2026-12-20", "А"), c("b", "2026-12-10", "2026-12-20", "Б"), c("a", "2026-12-10", "2026-12-20", "А")],
+        TODAY,
+      ),
     ).toBe("a");
-    expect(pickDefaultCourse([])).toBeUndefined();
+  });
+
+  test("none running: the nearest upcoming one", () => {
+    expect(
+      pickDefaultCourse([c("past", "2026-12-01", "2026-12-10"), c("far", "2027-01-10", "2027-01-20"), c("near", "2026-12-20", "2026-12-30")], TODAY),
+    ).toBe("near");
+  });
+
+  test("only finished: the last one to end; none without courses", () => {
+    expect(
+      pickDefaultCourse([c("old", "2023-05-24", "2023-05-24"), c("last", "2026-12-01", "2026-12-17"), c("mid", "2025-09-28", "2025-09-28")], TODAY),
+    ).toBe("last");
+    expect(pickDefaultCourse([], TODAY)).toBeUndefined();
   });
 });

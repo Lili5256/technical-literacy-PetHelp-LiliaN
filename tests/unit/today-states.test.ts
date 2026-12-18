@@ -62,6 +62,17 @@ describe("TodayScreen on live data", () => {
 });
 
 describe("TodayScreen demo states (?state=)", () => {
+  test("demo header: the seed course of the design (Рони, day 2 of 10)", () => {
+    for (const state of ["loading", "empty", "error"] as const) {
+      const html = render({ kind: "demo", state });
+      expect(html).toContain("Рони");
+      expect(html).toContain("Собака");
+      expect(html).toContain("Лечение Рони");
+      expect(html).toContain("День 2 из 10");
+      expect(html).not.toContain("Барсик");
+    }
+  });
+
   test("loading: skeletons with a screen-reader text", () => {
     const html = render({ kind: "demo", state: "loading" });
     expect(html).toContain("Загружаем приёмы");
