@@ -2,14 +2,14 @@
 
 ## 1. Продукт
 PetHelp — помощник владельца собаки или кошки на время домашнего лечения: курс назначений в одном месте, чтобы не дать лекарство дважды и не пропустить приём.
-Ключевой сценарий: фото выписки → проверка плана человеком (без дозы и срока курс не запускается) → экран «Сегодня» → «Дал»; помощник видит «Уже дано в 9:04» и не может отметить повторно.
+Ключевой сценарий: курс по выписке врача (без дозы и срока курс не запускается) → экран «Сегодня» → «Принято»; помощник видит «Уже принято в 9:04 · <имя>» и не может отметить повторно. Критерии — в `docs/acceptance.md`.
 Подробности — в PRODUCT.md.
 
 ## 2. Стек
 - Next.js 16 (App Router; dev/build с `--webpack`) — перед кодом читать `node_modules/next/dist/docs/` (см. AGENTS.md)
 - React 19, TypeScript
 - Tailwind 4, дизайн-токены в `app/globals.css` через `@theme`
-- shadcn/ui (локальные компоненты в `components/ui/`, Radix)
+- shadcn/ui-стиль: локальные компоненты в `components/ui/`, из Radix подключён только `@radix-ui/react-slot`; `class-variance-authority`, `clsx`, `tailwind-merge`
 - Supabase: `@supabase/supabase-js` + `@supabase/ssr` (сессия в cookies: `proxy.ts`, `lib/supabase/server.ts`), Supabase CLI через `npx supabase`, миграции в `supabase/migrations/`
 - Vitest (`tests/unit`), Playwright (`tests/e2e`, свой сервер на порту 3100)
 - Node 24
@@ -24,7 +24,7 @@ npm run start        # next start — запуск собранного прил
 npm run typecheck    # tsc --noEmit
 npm test             # vitest run
 npm run test:watch   # vitest — тесты в режиме наблюдения
-npm run test:e2e     # playwright test (один раз: npx playwright install chromium; свой сервер на 3100)
+npm run test:e2e     # playwright test (один раз: npx playwright install chromium; свой сервер на 3100; key-scenario.spec.ts требует E2E_* — см. README)
 npm run screens      # node scripts/screenshots.mjs — скриншоты состояний в docs/screens/
 ```
 В PowerShell при блокировке npm.ps1 — `npm.cmd`. CI (`.github/workflows/ci.yml`) гоняет те же проверки.
