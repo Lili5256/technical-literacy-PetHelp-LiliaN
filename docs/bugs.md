@@ -20,4 +20,4 @@
 - До: `npm run test:e2e` с `E2E_*` (и в CI на ветке `fix/new-course-pet`) — `key-scenario.spec.ts` красный на создании курса; `start.spec.ts` зелёный.
 - После: тот же `key-scenario.spec.ts` зелёный; `npm run typecheck`, `npm test`, `npm run build` — без ошибок.
 
-Ветка / PR: `fix/new-course-pet`; красный прогон CI до фикса: … (впишет человек); зелёный после: … (впишет человек).
+Ветка / PR: `fix/new-course-pet`; красный прогон CI до фикса: https://github.com/Lili5256/technical-literacy-PetHelp-LiliaN/actions/runs/50355510210; зелёный после: https://github.com/Lili5256/technical-literacy-PetHelp-LiliaN/actions/runs/50357555322 .
