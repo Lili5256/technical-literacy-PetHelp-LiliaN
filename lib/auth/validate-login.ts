@@ -18,7 +18,7 @@ export const LOGIN_MESSAGES = {
   failed: "Не удалось войти. Проверьте соединение и попробуйте ещё раз",
 } as const;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Trims the email; the password is kept as typed. */
 export function normalizeLogin(input: LoginInput): LoginInput {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { forgetOpenedInApp, SHEET_OPEN_EVENT, wasOpenedInApp } from "@/components/sheet-link";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,13 @@ export interface BottomSheetProps {
   title: string;
   /** Empty while the content is not loaded yet (opened by a SheetLink): a skeleton is shown. */
   children?: ReactNode;
+}
+
+const CloseSheetContext = createContext<() => void>(() => undefined);
+
+/** Closes the sheet the component is in, exactly as «Закрыть» does (e.g. after a form was saved). */
+export function useCloseSheet(): () => void {
+  return useContext(CloseSheetContext);
 }
 
 /** A link on the page that opens this sheet (?sheet=<name>): focus target after a full page load. */
@@ -289,7 +296,7 @@ export function BottomSheet({ name, open, closeHref, title, children }: BottomSh
               <div aria-hidden="true" className="h-48 rounded-card bg-muted" />
             </div>
           ) : (
-            children
+            <CloseSheetContext.Provider value={requestClose}>{children}</CloseSheetContext.Provider>
           )}
         </div>
       </div>

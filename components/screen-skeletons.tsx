@@ -39,13 +39,14 @@ export function ProfileSkeleton() {
   return (
     <>
       <ScreenTransition>
-        <main aria-busy="true" className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-8 sm:px-6">
-          <h1 className="text-title font-bold text-surface">Профиль</h1>
+        <main aria-busy="true" className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-8 sm:px-6">
+          <h1 className="pb-4 text-center text-title font-bold text-surface">Профиль</h1>
           <p className="sr-only">Загружаем профиль</p>
-          <div aria-hidden="true" className="flex flex-col gap-2 rounded-card bg-surface p-4">
-            <div className={`h-6 w-1/2 rounded-control ${block}`} />
-            <div className={`h-6 w-2/3 rounded-control ${block}`} />
-          </div>
+          {/* Cards of the frame 71:373: name and phone, notifications, report email, about and support. */}
+          <div aria-hidden="true" className={`h-24 rounded-card ${block}`} />
+          <div aria-hidden="true" className={`h-18 rounded-card ${block}`} />
+          <div aria-hidden="true" className={`h-14 rounded-card ${block}`} />
+          <div aria-hidden="true" className={`h-24 rounded-card ${block}`} />
         </main>
       </ScreenTransition>
       <TabBar active="profile" />

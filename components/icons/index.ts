@@ -10,3 +10,5 @@ export { MaleIcon } from "./male";
 export { PencilIcon } from "./pencil";
 export { PlusIcon } from "./plus";
 export { ProfileIcon } from "./profile";
+export { InfoIcon } from "./info";
+export { MailIcon } from "./mail";
