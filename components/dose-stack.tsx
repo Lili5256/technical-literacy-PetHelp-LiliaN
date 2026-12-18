@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { duration, easing, reducedMotion } from "@/lib/motion";
 
 export interface StackItem {
   id: string;
@@ -12,11 +14,6 @@ export interface StackItem {
 // Offsets of the layers under the top card: 8, 16, 24, 32 px (spacing scale), at most four.
 const LAYER_SHIFT = ["translate-y-2", "translate-y-4", "translate-y-6", "translate-y-8"];
 const STACK_PADDING = ["", "pb-2", "pb-4", "pb-6", "pb-8"];
-const DURATION = 250;
-
-function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /** Shift of card i from its place in the list to its place in the stack (the layer offset, at most 32). */
 function stackShift(items: HTMLElement[]): number[] {
@@ -53,8 +50,8 @@ export function DoseStack({
     const cards = [...listRef.current.children] as HTMLElement[];
     stackShift(cards).forEach((shift, i) => {
       cards[i].animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], {
-        duration: DURATION,
-        easing: "ease-out",
+        duration: duration("medium"),
+        easing: easing("move"),
       });
     });
   }, [open]);
@@ -76,8 +73,8 @@ export function DoseStack({
     if (reducedMotion() || cards.length === 0) return finish();
     const animations = stackShift(cards).map((shift, i) =>
       cards[i].animate([{ transform: "none" }, { transform: `translateY(${shift}px)` }], {
-        duration: DURATION,
-        easing: "ease-in",
+        duration: duration("medium"),
+        easing: easing("move"),
         fill: "forwards",
       }),
     );
@@ -85,11 +82,11 @@ export function DoseStack({
   }
 
   if (items.length === 0) return null;
-  if (items.length === 1) return <div>{items[0].card}</div>;
+  if (items.length === 1) return <div data-dose-stack="">{items[0].card}</div>;
 
   if (open) {
     return (
-      <div className="flex flex-col gap-2">
+      <div data-dose-stack="" className="flex flex-col gap-2">
         <ul ref={listRef} aria-label="Отмеченные приёмы" className="flex flex-col gap-2">
           {items.map((item, i) => (
             // Earlier cards above later ones while they slide (the top card stays on top, as in the stack).
@@ -99,9 +96,9 @@ export function DoseStack({
           ))}
         </ul>
         <Button asChild variant="tertiary">
-          <a href={closeHref} onClick={collapse}>
+          <Link href={closeHref} replace scroll={false} onClick={collapse}>
             Свернуть
-          </a>
+          </Link>
         </Button>
       </div>
     );
@@ -109,8 +106,11 @@ export function DoseStack({
 
   const layers = Math.min(items.length - 1, LAYER_SHIFT.length);
   return (
-    <a
+    <Link
+      data-dose-stack=""
       href={openHref}
+      replace
+      scroll={false}
       onClick={expand}
       className={`relative block rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${STACK_PADDING[layers]}`}
     >
@@ -126,6 +126,6 @@ export function DoseStack({
         <div className="relative">{items[0].card}</div>
       </div>
       <span className="sr-only">— показать все отмеченные приёмы ({items.length})</span>
-    </a>
+    </Link>
   );
 }

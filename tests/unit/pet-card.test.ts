@@ -44,7 +44,8 @@ describe("PetCard", () => {
   test("with href the name link covers the card; the pencil is a separate link", () => {
     const html = render({ href: "/?pet=p1", selected: true, editHref: "/?sheet=pet&pet=p1" });
     expect(html.match(/<a /g)).toHaveLength(2);
-    expect(html).toContain('href="/?pet=p1" aria-current="true"');
+    // next/link: attribute order is not fixed.
+    expect(html).toMatch(/<a aria-current="true" [^>]*href="\/\?pet=p1">Рони<\/a>/);
   });
 
   test("name in Display (frame: Unbounded 48), one line with an ellipsis", () => {

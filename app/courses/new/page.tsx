@@ -11,7 +11,7 @@ export default async function NewCoursePage() {
       <CourseForm
         action={createCourse}
         submitLabel="Создать курс"
-        cancelHref="/courses"
+        cancelHref="/"
         initialValues={{
           petName: "",
           petSpecies: "",

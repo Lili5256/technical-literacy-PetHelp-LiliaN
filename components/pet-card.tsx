@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { FemaleIcon, MaleIcon, PencilIcon } from "@/components/icons";
 import { moscowNow } from "@/lib/courses/schedule";
@@ -52,19 +53,20 @@ export function PetCard({
         </span>
         <p className="min-w-0 flex-1 truncate font-display text-display">
           {href ? (
-            <a
+            <Link
               href={href}
+              scroll={false}
               aria-current={selected ? "true" : undefined}
               className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
             >
               {name}
-            </a>
+            </Link>
           ) : (
             name
           )}
         </p>
         {editHref && (
-          <a
+          <Link
             href={editHref}
             aria-label="Изменить питомца"
             className="relative z-10 flex size-11 shrink-0 items-center justify-center self-start rounded-pill focus-visible:outline-2 focus-visible:outline-primary"
@@ -72,7 +74,7 @@ export function PetCard({
             <span className="flex size-9 items-center justify-center rounded-pill bg-surface hover:opacity-90">
               <PencilIcon />
             </span>
-          </a>
+          </Link>
         )}
       </div>
       <div aria-hidden="true" className="h-px bg-secondary" />

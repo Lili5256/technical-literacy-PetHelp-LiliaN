@@ -4,15 +4,18 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 
 const PROTECTED_PREFIXES = ["/courses", "/today", "/profile"];
 
+/** The home screen «Главная» (spec 018a). */
+export const HOME_PATH = "/";
+
 function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 /** Where a request should be redirected, or null to let it through. Pure: unit-testable. */
 export function authRedirectPath(pathname: string, signedIn: boolean): string | null {
-  if (pathname === "/") return signedIn ? "/courses" : "/login";
+  if (pathname === HOME_PATH) return signedIn ? null : "/login";
   if (!signedIn && isProtected(pathname)) return "/login";
-  if (signedIn && pathname === "/login") return "/courses";
+  if (signedIn && pathname === "/login") return HOME_PATH;
   return null;
 }
 

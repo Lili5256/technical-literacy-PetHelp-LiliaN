@@ -31,6 +31,7 @@ interface CourseRow {
   pets: PetRow | PetRow[] | null;
   start_date: string;
   end_date: string;
+  visit_date?: string | null;
   medications: MedicationRow[] | null;
 }
 
@@ -65,6 +66,7 @@ function toCourse(row: CourseRow, role: unknown): Course | null {
     petSex: isPetSex(pet.sex) ? pet.sex : null,
     startDate: row.start_date,
     endDate: row.end_date,
+    ...(row.visit_date !== undefined ? { visitDate: row.visit_date } : {}),
     role,
     medications: byTime((row.medications ?? []).map(toMedication)),
   };
@@ -78,7 +80,7 @@ export async function listMyCourses(userId: string): Promise<ListResult> {
   if (!supabase) return { ok: false };
   const { data, error } = await supabase
     .from("course_members")
-    .select("role, courses(id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, medications(name, dose_time))")
+    .select("role, courses(id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, visit_date, medications(name, dose_time))")
     .eq("user_id", userId);
   if (error || !data) return { ok: false };
 

@@ -3,7 +3,7 @@ import { LoginForm } from "@/components/login-form";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/courses");
+  if (await getCurrentUser()) redirect("/");
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-8 pb-8 sm:px-6">

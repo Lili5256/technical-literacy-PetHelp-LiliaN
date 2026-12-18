@@ -142,7 +142,7 @@ export async function createCourse(_prev: CourseFormState, formData: FormData): 
   }
   if (!courseId) return { values: input, fieldErrors: {}, formError: COURSE_ERROR_MESSAGES.saveFailed };
 
-  revalidatePath("/courses");
+  revalidatePath("/");
   redirect(`/courses/${courseId}`);
 }
 
@@ -196,7 +196,7 @@ export async function updateCourse(
     return { values: input, fieldErrors: {}, formError: COURSE_ERROR_MESSAGES.saveFailed };
   }
 
-  revalidatePath("/courses");
+  revalidatePath("/");
   revalidatePath(`/courses/${courseId}`);
   redirect(`/courses/${courseId}`);
 }
@@ -218,6 +218,6 @@ export async function deleteCourse(courseId: string, _prev: DeleteState): Promis
     return { error: COURSE_ERROR_MESSAGES.deleteFailed };
   }
 
-  revalidatePath("/courses");
-  redirect("/courses");
+  revalidatePath("/");
+  redirect("/");
 }

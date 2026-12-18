@@ -39,5 +39,5 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   }
   if (message) return { email: input.email, fieldErrors: {}, formError: message };
 
-  redirect("/courses");
+  redirect("/");
 }

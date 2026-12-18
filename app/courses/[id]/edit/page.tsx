@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseForm } from "@/components/course-form";
 import { CourseScreenShell } from "@/components/course-screen-shell";
@@ -22,7 +23,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
           description="Проверьте соединение и попробуйте ещё раз."
           action={
             <Button asChild>
-              <a href={`/courses/${id}/edit`}>Повторить</a>
+              <Link href={`/courses/${id}/edit`}>Повторить</Link>
             </Button>
           }
         />

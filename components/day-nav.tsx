@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronIcon } from "@/components/icons";
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -26,9 +27,10 @@ function Arrow({ href, direction, label }: { href: string | null; direction: "le
     );
   }
   return (
-    <a href={href} aria-label={label} className={`${arrow} text-surface hover:opacity-90`}>
+    // Same screen, another ?date=: no history entry per day, no scroll to the top.
+    <Link href={href} replace scroll={false} aria-label={label} className={`${arrow} text-surface hover:opacity-90`}>
       <ChevronIcon direction={direction} />
-    </a>
+    </Link>
   );
 }
 

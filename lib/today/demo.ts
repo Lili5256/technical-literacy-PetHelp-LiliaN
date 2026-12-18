@@ -18,6 +18,8 @@ function yearsBefore(today: string, years: number): string {
 
 export const DEMO_RONI_ID = "d0000000-0000-4000-8000-000000000001";
 export const DEMO_MUSE_ID = "d0000000-0000-4000-8000-000000000002";
+/** Owner of the demo pets (not a real profile): the demo screens are seen as by the owner. */
+export const DEMO_OWNER_ID = "d0000000-0000-4000-8000-0000000000aa";
 
 export function demoPets(today: string): Pet[] {
   return [
@@ -28,6 +30,7 @@ export function demoPets(today: string): Pet[] {
       breed: "Бернский зенненхунд",
       birthDate: yearsBefore(today, 3),
       sex: "male",
+      ownerId: DEMO_OWNER_ID,
     },
     {
       id: DEMO_MUSE_ID,
@@ -36,6 +39,7 @@ export function demoPets(today: string): Pet[] {
       breed: "Сиамская кошка",
       birthDate: yearsBefore(today, 1),
       sex: "female",
+      ownerId: DEMO_OWNER_ID,
     },
   ];
 }

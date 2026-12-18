@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseDetail } from "@/components/course-detail";
 import { CourseScreenShell } from "@/components/course-screen-shell";
@@ -22,7 +23,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           description="Проверьте соединение и попробуйте ещё раз."
           action={
             <Button asChild>
-              <a href={`/courses/${id}`}>Повторить</a>
+              <Link href={`/courses/${id}`}>Повторить</Link>
             </Button>
           }
         />
@@ -40,7 +41,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           course.role === "owner" ? (
             <>
               <Button asChild variant="tertiary">
-                <a href={`/courses/${course.id}/edit`}>Изменить</a>
+                <Link href={`/courses/${course.id}/edit`}>Изменить</Link>
               </Button>
               <DeleteCourseButton courseTitle={course.title} action={deleteCourse.bind(null, course.id)} />
             </>

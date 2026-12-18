@@ -57,6 +57,17 @@
   --shadow-card: 0 4px 4px #b5c2e5;
 }
 
+/* Motion (spec 017, DESIGN.md «Движение»): the only durations and curves of the app.
+   `static`: always emitted to :root, JavaScript (element.animate) reads them too (lib/motion.ts). */
+@theme static {
+  --duration-short: 150ms; /* exit, fade, press feedback */
+  --duration-medium: 250ms; /* sheet, stack, card flight, tab indicator */
+  --duration-long: 400ms; /* screen change between tabs */
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1); /* things arriving: decelerate */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* things leaving: accelerate */
+  --ease-move: cubic-bezier(0.2, 0, 0.2, 1); /* things moving between two places */
+}
+
 /* Font families come from next/font CSS variables set on <html> (app/layout.tsx). */
 @theme inline {
   --font-sans: var(--font-inter), sans-serif;
@@ -77,3 +88,31 @@ a, button { touch-action: manipulation; }
 label { display:block; }
 /* The page under an open bottom sheet does not scroll (components/bottom-sheet.tsx). */
 html:has(dialog[open]) { overflow: hidden; }
+
+/* ---- Motion (spec 017) ---- */
+
+/* Bottom sheet: the panel slides up and the scrim fades in on showModal() (components/bottom-sheet.tsx).
+   Closing is animated in JavaScript before close(), so these rules only cover opening. */
+dialog[data-sheet][open] { animation: sheet-in var(--duration-medium) var(--ease-enter); }
+dialog[data-sheet][open]::backdrop { animation: scrim-in var(--duration-medium) var(--ease-enter); }
+@keyframes sheet-in { from { translate: 0 100%; } }
+@keyframes scrim-in { from { opacity: 0; } }
+
+/* Screen change between tabs (ViewTransition with the "tab" type, components/screen-transition.tsx). */
+::view-transition { pointer-events: none; }
+::view-transition-old(.screen-tab) { animation: var(--duration-short) var(--ease-exit) both screen-fade reverse; }
+::view-transition-new(.screen-tab) { animation: var(--duration-long) var(--ease-enter) both screen-fade; }
+@keyframes screen-fade { from { opacity: 0; translate: 0 calc(var(--spacing) * 2); } }
+/* The tab bar stays put; only the active circle moves (name tab-indicator). */
+::view-transition-group(tab-bar) { animation: none; z-index: 10; }
+::view-transition-old(tab-bar) { display: none; }
+::view-transition-new(tab-bar) { animation: none; }
+::view-transition-group(tab-indicator) { animation-duration: var(--duration-medium); animation-timing-function: var(--ease-move); z-index: 11; }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[data-sheet][open],
+  dialog[data-sheet][open]::backdrop { animation: none; }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) { animation: none !important; }
+}

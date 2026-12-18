@@ -48,6 +48,8 @@ export interface Course {
   petSex: PetSex | null;
   startDate: string;
   endDate: string;
+  /** courses.visit_date (medical card), "YYYY-MM-DD"; read only by the course list. */
+  visitDate?: string | null;
   role: CourseRole;
   medications: Medication[];
 }

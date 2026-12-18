@@ -54,8 +54,8 @@ describe("loginErrorMessage", () => {
 });
 
 describe("authRedirectPath", () => {
-  test("start page goes to courses or login", () => {
-    expect(authRedirectPath("/", true)).toBe("/courses");
+  test("home screen / is open only after sign-in", () => {
+    expect(authRedirectPath("/", true)).toBeNull();
     expect(authRedirectPath("/", false)).toBe("/login");
   });
 
@@ -69,8 +69,8 @@ describe("authRedirectPath", () => {
     expect(authRedirectPath("/coursesx", false)).toBeNull();
   });
 
-  test("login page sends a signed-in user to courses; API is untouched", () => {
-    expect(authRedirectPath("/login", true)).toBe("/courses");
+  test("login page sends a signed-in user home; API is untouched", () => {
+    expect(authRedirectPath("/login", true)).toBe("/");
     expect(authRedirectPath("/login", false)).toBeNull();
     expect(authRedirectPath("/api/health", false)).toBeNull();
   });

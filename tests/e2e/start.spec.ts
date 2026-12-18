@@ -13,8 +13,10 @@ test("стартовый экран и запрос к серверу досту
   await expect(page.locator("body")).toContainText('"ok":true');
 });
 
-test("экраны курса без входа перенаправляют на /login", async ({ page }) => {
+test("«Главная», /courses и экраны курса без входа перенаправляют на /login", async ({ page }) => {
   for (const path of [
+    "/",
+    "/?calendar=month",
     "/courses",
     "/today",
     "/profile",

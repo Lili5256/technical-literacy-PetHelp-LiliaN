@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
+import type { MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface ChipBaseProps {
@@ -8,7 +9,8 @@ interface ChipBaseProps {
 }
 
 type ChipProps =
-  | (ChipBaseProps & { href: string; onClick?: never })
+  /** With href, onClick may take over the click (a view switched on the page; the link works without JavaScript). */
+  | (ChipBaseProps & { href: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void })
   | (ChipBaseProps & { href?: undefined; onClick?: () => void });
 
 // Outer element = 44px touch zone (UI-kit: «капсула 36 внутри контейнера 44»); the visible 36px capsule is inside.
@@ -33,9 +35,14 @@ function Capsule({ selected, children }: { selected: boolean; children: ReactNod
 export function Chip({ selected = false, className, children, ...rest }: ChipProps) {
   if (rest.href !== undefined) {
     return (
-      <a href={rest.href} aria-current={selected ? "true" : undefined} className={cn(zone, "rounded-pill", className)}>
+      <Link
+        href={rest.href}
+        onClick={rest.onClick}
+        aria-current={selected ? "true" : undefined}
+        className={cn(zone, "rounded-pill", className)}
+      >
         <Capsule selected={selected}>{children}</Capsule>
-      </a>
+      </Link>
     );
   }
   return (

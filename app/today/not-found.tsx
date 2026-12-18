@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CourseScreenShell } from "@/components/course-screen-shell";
 import { ErrorMessage } from "@/components/error-message";
 import { Button } from "@/components/ui/button";
@@ -9,10 +10,10 @@ export default function TodayCourseNotFound() {
       <ErrorMessage
         tone="neutral"
         title="Курс не найден"
-        description="Возможно, его удалили или у вас нет к нему доступа. Откройте курс из списка."
+        description="Возможно, его удалили или у вас нет к нему доступа. Откройте его с главной."
         action={
           <Button asChild>
-            <a href="/courses">Мои курсы</a>
+            <Link href="/">На главную</Link>
           </Button>
         }
       />

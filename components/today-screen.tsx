@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackButton } from "@/components/back-button";
 import { DayNav } from "@/components/day-nav";
 import { DoseCardSkeleton } from "@/components/dose-card-skeleton";
@@ -5,6 +6,8 @@ import { ErrorMessage } from "@/components/error-message";
 import { PetCarousel } from "@/components/pet-carousel";
 import { PlanSheet, type SheetPlan } from "@/components/plan-sheet";
 import { RecommendationsSheet } from "@/components/recommendations-sheet";
+import { SheetLink } from "@/components/sheet-link";
+import { ScreenTransition } from "@/components/screen-transition";
 import { TabBar } from "@/components/tab-bar";
 import { TodayDoses } from "@/components/today-doses";
 import { Button } from "@/components/ui/button";
@@ -12,6 +15,7 @@ import { courseProgress, moscowNow, progressLabel } from "@/lib/courses/schedule
 import { SPECIES_LABELS } from "@/lib/courses/types";
 import type { Pet } from "@/lib/pets/queries";
 import { demoTodayData } from "@/lib/today/demo";
+import { homeHref } from "@/lib/home/home";
 import { todayHref, type TodayLinkQuery } from "@/lib/today/links";
 import type { TodayData } from "@/lib/today/queries";
 
@@ -39,7 +43,7 @@ function LoadError({ retryHref }: { retryHref: string }) {
       description="Проверьте соединение и попробуйте ещё раз."
       action={
         <Button asChild>
-          <a href={retryHref}>Повторить</a>
+          <Link href={retryHref}>Повторить</Link>
         </Button>
       }
     />
@@ -58,7 +62,7 @@ function NewCourse({ title, description }: { title: string; description: string 
       description={description}
       action={
         <Button asChild>
-          <a href="/courses/new">Новый курс</a>
+          <Link href="/courses/new">Новый курс</Link>
         </Button>
       }
     />
@@ -92,10 +96,10 @@ function Panel({ children }: { children: React.ReactNode }) {
 }
 
 /** Back button and the pet carousel: 8 apart, as in the frame. The carousel runs to the right screen edge. */
-function Top({ carousel }: { carousel?: React.ReactNode }) {
+function Top({ carousel, petId }: { carousel?: React.ReactNode; petId?: string | null }) {
   return (
     <div className="flex flex-col gap-2">
-      <BackButton href="/courses" label="На главную" />
+      <BackButton href={homeHref({ pet: petId ?? undefined })} label="На главную" />
       {carousel && <div className="-mr-4 sm:-mr-6">{carousel}</div>}
     </div>
   );
@@ -114,10 +118,14 @@ function SheetButtons({ sheets }: { sheets: TodaySheets }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       <Button asChild variant="secondary">
-        <a href={sheets.planHref}>План лечения</a>
+        <SheetLink href={sheets.planHref} name="plan">
+          План лечения
+        </SheetLink>
       </Button>
       <Button asChild>
-        <a href={sheets.recommendationsHref}>Рекомендации</a>
+        <SheetLink href={sheets.recommendationsHref} name="recommendations">
+          Рекомендации
+        </SheetLink>
       </Button>
     </div>
   );
@@ -126,11 +134,13 @@ function SheetButtons({ sheets }: { sheets: TodaySheets }) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 overflow-x-clip px-4 pt-8 sm:px-6">
-        {children}
-        {/* Keeps the last block clear of the fixed tab bar. */}
-        <div aria-hidden="true" className="h-32 shrink-0" />
-      </main>
+      <ScreenTransition>
+        <main className="mx-auto flex w-full max-w-xl flex-col gap-4 overflow-x-clip px-4 pt-8 sm:px-6">
+          {children}
+          {/* Keeps the last block clear of the fixed tab bar. */}
+          <div aria-hidden="true" className="h-32 shrink-0" />
+        </main>
+      </ScreenTransition>
       <TabBar active="today" />
     </>
   );
@@ -195,6 +205,7 @@ export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?:
   return (
     <Shell>
       <Top
+        petId={data.selectedPetId}
         carousel={
           data.pets.length > 0 ? <PetCarousel pets={carouselPets(data.pets, data.selectedPetId)} today={today} /> : undefined
         }

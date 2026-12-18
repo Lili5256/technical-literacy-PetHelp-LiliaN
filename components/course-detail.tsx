@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { PetCard } from "@/components/pet-card";
@@ -48,7 +49,7 @@ export function CourseDetail({ course, now, ownerActions }: { course: Course; no
 
       <div className="flex flex-col gap-4">
         <Button asChild>
-          <a href={`/today?course=${course.id}`}>Сегодня</a>
+          <Link href={`/today?course=${course.id}`}>Сегодня</Link>
         </Button>
         {ownerActions}
       </div>

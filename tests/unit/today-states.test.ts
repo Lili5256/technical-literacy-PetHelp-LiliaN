@@ -5,7 +5,7 @@ import { NOW } from "./fixtures/courses";
 import { TodayScreen, type TodaySheets, type TodayView } from "@/components/today-screen";
 import { moscowNow } from "@/lib/courses/schedule";
 import { dayNav } from "@/lib/today/day";
-import { DEMO_MUSE_ID, DEMO_PLAN, demoTodayData } from "@/lib/today/demo";
+import { DEMO_MUSE_ID, DEMO_PLAN, DEMO_RONI_ID, demoTodayData } from "@/lib/today/demo";
 import type { TodayData } from "@/lib/today/queries";
 import { parseTodayState } from "@/lib/today-state";
 
@@ -48,7 +48,8 @@ describe("TodayScreen (frames «Сегодня» and «Сегодня 2»)", () 
     const positions = order.map((t) => html.indexOf(t));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-    expect(html).toContain('href="/courses"');
+    // «‹» leads home, to the same pet.
+    expect(html).toContain(`href="/?pet=${DEMO_RONI_ID}"`);
     // The selected pet first, the other one links to its day; no pencil until the pet sheet (018).
     expect(html.indexOf("Рони")).toBeLessThan(html.indexOf("Муза"));
     expect(html).toContain(`href="/today?pet=${DEMO_MUSE_ID}"`);
@@ -175,8 +176,8 @@ describe("parseTodayState", () => {
 describe("TodayScreen: «План лечения» and «Рекомендации» (frames 11:614 and 11:701)", () => {
   test("two buttons under the panel, plan yellow and recommendations orange; sheets closed, plan not read", () => {
     const html = render(live());
-    expect(html).toMatch(/<a href="\/today\?sheet=plan" class="[^"]*bg-accent[^"]*">План лечения<\/a>/);
-    expect(html).toMatch(/<a href="\/today\?sheet=recommendations" class="[^"]*bg-primary[^"]*">Рекомендации<\/a>/);
+    expect(html).toMatch(/<a class="[^"]*bg-accent[^"]*" href="\/today\?sheet=plan">План лечения<\/a>/);
+    expect(html).toMatch(/<a class="[^"]*bg-primary[^"]*" href="\/today\?sheet=recommendations">Рекомендации<\/a>/);
     expect(html).toContain('data-sheet="plan"');
     expect(html).toContain('data-sheet="recommendations"');
     expect(html).not.toContain("1-3 день");

@@ -10,6 +10,8 @@ export interface Pet {
   /** "YYYY-MM-DD" or null. */
   birthDate: string | null;
   sex: PetSex | null;
+  /** pets.owner_id: the owner adds courses; a helper only sees the pet through a shared course. */
+  ownerId: string;
 }
 
 interface PetDbRow {
@@ -19,13 +21,14 @@ interface PetDbRow {
   breed: string | null;
   birth_date: string | null;
   sex: string | null;
+  owner_id: string;
 }
 
 /** Pets the user can see, by name; null on a read error. */
 export async function listMyPets(): Promise<Pet[] | null> {
   const supabase = await createClient();
   if (!supabase) return null;
-  const { data, error } = await supabase.from("pets").select("id, name, species, breed, birth_date, sex").order("name");
+  const { data, error } = await supabase.from("pets").select("id, name, species, breed, birth_date, sex, owner_id").order("name");
   if (error || !data) return null;
   return (data as PetDbRow[])
     .filter((row) => isPetSpecies(row.species))
@@ -36,5 +39,6 @@ export async function listMyPets(): Promise<Pet[] | null> {
       breed: row.breed?.trim() || null,
       birthDate: row.birth_date,
       sex: isPetSex(row.sex) ? row.sex : null,
+      ownerId: row.owner_id,
     }));
 }

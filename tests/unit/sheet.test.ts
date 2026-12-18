@@ -73,3 +73,31 @@ describe("BottomSheet markup", () => {
     expect(html).not.toMatch(/<dialog[^>]* open(=|>| )/);
   });
 });
+
+describe("BottomSheet: swipe zone, touch and the loading state (spec 017)", () => {
+  test("handle is a full-width drag zone without page scroll; content scrolls inside only", async () => {
+    const { BottomSheet } = await import("@/components/bottom-sheet");
+    const html = renderToStaticMarkup(
+      createElement(BottomSheet, { name: "plan", open: true, closeHref: "/today", title: "План", children: "Текст" }),
+    );
+    expect(html).toMatch(/<div data-sheet-handle="" aria-hidden="true" class="[^"]*w-full[^"]*touch-none/);
+    expect(html).toMatch(/<dialog[^>]*class="[^"]*overscroll-contain/);
+    expect(html).toMatch(/class="[^"]*touch-pan-y overflow-y-auto overscroll-contain/);
+    expect(html).not.toContain("aria-busy");
+  });
+
+  test("no content yet (opened by a link, the server has not answered) — a skeleton, aria-busy", async () => {
+    const { BottomSheet } = await import("@/components/bottom-sheet");
+    const html = renderToStaticMarkup(createElement(BottomSheet, { name: "plan", open: true, closeHref: "/today", title: "План" }));
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("Загружаем");
+  });
+});
+
+describe("SheetLink", () => {
+  test("a plain link to the sheet address (works without JavaScript)", async () => {
+    const { SheetLink } = await import("@/components/sheet-link");
+    const html = renderToStaticMarkup(createElement(SheetLink, { href: "/today?sheet=plan", name: "plan" }, "План лечения"));
+    expect(html).toBe('<a href="/today?sheet=plan">План лечения</a>');
+  });
+});

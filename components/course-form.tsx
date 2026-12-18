@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage } from "@/components/error-message";
@@ -231,7 +232,7 @@ export function CourseForm({
           {pending ? "Сохраняем…" : submitLabel}
         </Button>
         <Button asChild variant="tertiary" className="sm:flex-1">
-          <a href={cancelHref}>Отмена</a>
+          <Link href={cancelHref}>Отмена</Link>
         </Button>
       </div>
     </form>
