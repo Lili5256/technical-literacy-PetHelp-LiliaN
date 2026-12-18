@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth/session";
 import { moscowNow } from "@/lib/courses/schedule";
 import { createClient } from "@/lib/supabase/server";
-import { toDoseMark, type MarkResult } from "@/lib/today/doses";
+import { parseMarkStatus, toDoseMark, type MarkResult } from "@/lib/today/doses";
 import { MARK_ERROR_MESSAGES, markDoseError } from "@/lib/today/mark-errors";
 import { getTodayMark } from "@/lib/today/queries";
 import { markRefusal } from "@/lib/today/stages";
@@ -20,15 +20,18 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 }
 
 /**
- * "Дал": inserts a dose mark. Only medication_id is sent — taken_on, taken_at and marked_by
- * come from the database defaults (the grant allows no other column, the policy checks them).
- * Marks are never updated or deleted here: a repeated mark is rejected by the unique constraint.
+ * «Принято» / «Пропущено»: inserts a dose mark with status taken or skipped. Only medication_id and status
+ * are sent — taken_on, taken_at and marked_by come from the database defaults (the grant allows no other
+ * column, the policy checks them). Marks are never updated or deleted here: a repeated mark is rejected
+ * by the unique constraint.
  */
-export async function markDose(medicationId: string): Promise<MarkResult> {
+export async function markDose(medicationId: string, statusValue: string): Promise<MarkResult> {
   const forbidden: MarkResult = { status: "error", message: MARK_ERROR_MESSAGES.forbidden };
   const failed: MarkResult = { status: "error", message: MARK_ERROR_MESSAGES.failed };
 
   try {
+    const status = parseMarkStatus(statusValue);
+    if (!status) return failed;
     const user = await getCurrentUser();
     if (!user || !UUID_PATTERN.test(medicationId)) return forbidden;
     const supabase = await createClient();
@@ -56,8 +59,8 @@ export async function markDose(medicationId: string): Promise<MarkResult> {
 
     const { data, error } = await supabase
       .from("dose_marks")
-      .insert({ medication_id: medicationId })
-      .select("taken_at, marked_by")
+      .insert({ medication_id: medicationId, status })
+      .select("status, taken_at, marked_by")
       .single();
 
     if (error) {
@@ -76,7 +79,11 @@ export async function markDose(medicationId: string): Promise<MarkResult> {
     revalidatePath("/today");
     return {
       status: "marked",
-      mark: toDoseMark({ takenAt: data.taken_at, markedBy: data.marked_by, authorName: null }, user.id, false),
+      mark: toDoseMark(
+        { status: data.status, takenAt: data.taken_at, markedBy: data.marked_by, authorName: null },
+        user.id,
+        false,
+      ),
     };
   } catch {
     return failed;

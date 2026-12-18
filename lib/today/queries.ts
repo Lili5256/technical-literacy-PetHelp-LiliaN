@@ -2,23 +2,27 @@
 import { getCourse, listMyCourses } from "@/lib/courses/queries";
 import { courseProgress, moscowNow } from "@/lib/courses/schedule";
 import type { Course } from "@/lib/courses/types";
+import { listMyPets, type Pet } from "@/lib/pets/queries";
 import { createClient } from "@/lib/supabase/server";
+import { dayKind, dayNav, resolveDate, type DayKind } from "@/lib/today/day";
 import { toTodayDoses, type MarkRow, type TodayDose } from "@/lib/today/doses";
 import { medicationsForDay, planDay, type StageDays } from "@/lib/today/stages";
 
 interface MarkDbRow {
   medication_id: string;
+  status: string | null;
   taken_at: string;
   marked_by: string | null;
   profiles: { display_name: string | null } | { display_name: string | null }[] | null;
 }
 
-const MARK_COLUMNS = "medication_id, taken_at, marked_by, profiles(display_name)";
+const MARK_COLUMNS = "medication_id, status, taken_at, marked_by, profiles(display_name)";
 
 function toMarkRow(row: MarkDbRow): MarkRow {
   const profile = Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : row.profiles;
   return {
     medicationId: row.medication_id,
+    status: row.status,
     takenAt: row.taken_at,
     markedBy: row.marked_by,
     authorName: profile?.display_name ?? null,
@@ -67,35 +71,71 @@ async function readStages(courseId: string): Promise<Map<string, StageDays> | nu
   return map;
 }
 
-export type TodayResult =
-  | { status: "ok"; course: Course; doses: TodayDose[] }
-  | { status: "no_courses" }
-  | { status: "not_found" }
-  | { status: "error" };
+export interface TodayData {
+  /** Pets of the carousel (own and of shared courses). */
+  pets: Pet[];
+  selectedPetId: string | null;
+  /** null — the selected pet (or the user) has no course. */
+  course: Course | null;
+  /** The shown day, "YYYY-MM-DD" (within the course). */
+  date: string;
+  nav: { prev: string | null; next: string | null };
+  kind: DayKind;
+  /** Doses of the stage that covers the shown day, with that day's marks. */
+  doses: TodayDose[];
+}
+
+export type TodayResult = { status: "ok"; data: TodayData } | { status: "not_found" } | { status: "error" };
+
+export interface TodayQuery {
+  courseId?: string;
+  petId?: string;
+  date?: string;
+}
 
 /**
- * Course of /today with today's marks (Moscow day, as taken_on in the database).
- * Only medications of the stage that covers the shown course day (planDay) are returned.
+ * Data of /today. Course: ?course= if given; otherwise the default course (pickDefaultCourse) of the ?pet=
+ * pet, or of all courses. The day is ?date= moved into the course (resolveDate); only medications of the
+ * stage covering that course day are returned, with the marks of that day (Moscow day, as taken_on).
  */
-export async function getTodayCourse(courseId: string | undefined, userId: string, now: Date): Promise<TodayResult> {
+export async function getTodayView(query: TodayQuery, userId: string, now: Date): Promise<TodayResult> {
   const today = moscowNow(now).date;
-  let id = courseId;
+  const pets = await listMyPets();
+  if (!pets) return { status: "error" };
+  if (query.petId !== undefined && !pets.some((p) => p.id === query.petId)) return { status: "not_found" };
+
+  let id = query.courseId;
   if (id === undefined) {
     const list = await listMyCourses(userId);
     if (!list.ok) return { status: "error" };
-    id = pickDefaultCourse(list.courses, today);
-    if (id === undefined) return { status: "no_courses" };
+    const courses = query.petId === undefined ? list.courses : list.courses.filter((c) => c.petId === query.petId);
+    id = pickDefaultCourse(courses, today);
   }
+
+  const empty = (selectedPetId: string | null): TodayResult => ({
+    status: "ok",
+    data: { pets, selectedPetId, course: null, date: today, nav: { prev: null, next: null }, kind: "today", doses: [] },
+  });
+  if (id === undefined) return empty(query.petId ?? pets[0]?.id ?? null);
 
   const result = await getCourse(id, userId);
   if (result.status !== "ok") return result;
-  if (result.course.medications.length === 0) return { status: "ok", course: result.course, doses: [] };
+  const full = result.course;
+  const date = resolveDate(query.date, full.startDate, full.endDate, today);
+  const base = {
+    pets,
+    selectedPetId: full.petId,
+    date,
+    nav: dayNav(date, full.startDate, full.endDate),
+    kind: dayKind(date, today),
+  };
+  if (full.medications.length === 0) return { status: "ok", data: { ...base, course: full, doses: [] } };
 
-  const stages = await readStages(result.course.id);
+  const stages = await readStages(full.id);
   if (!stages) return { status: "error" };
-  const day = planDay(result.course.startDate, result.course.endDate, today);
-  const course: Course = { ...result.course, medications: medicationsForDay(result.course.medications, stages, day) };
-  if (course.medications.length === 0) return { status: "ok", course, doses: [] };
+  const day = planDay(full.startDate, full.endDate, date);
+  const course: Course = { ...full, medications: medicationsForDay(full.medications, stages, day) };
+  if (course.medications.length === 0) return { status: "ok", data: { ...base, course, doses: [] } };
 
   const supabase = await createClient();
   if (!supabase) return { status: "error" };
@@ -106,11 +146,11 @@ export async function getTodayCourse(courseId: string | undefined, userId: strin
       "medication_id",
       course.medications.map((m) => m.id),
     )
-    .eq("taken_on", today);
+    .eq("taken_on", date);
   if (error || !data) return { status: "error" };
 
   const marks = (data as unknown as MarkDbRow[]).map(toMarkRow);
-  return { status: "ok", course, doses: toTodayDoses(course.medications, marks, userId) };
+  return { status: "ok", data: { ...base, course, doses: toTodayDoses(course.medications, marks, userId) } };
 }
 
 /** Today's mark of one medication, e.g. after a 23505 (someone marked it first). */

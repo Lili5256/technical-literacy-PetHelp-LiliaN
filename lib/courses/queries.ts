@@ -12,6 +12,8 @@ interface MedicationRow {
   name: string;
   dose?: string;
   dose_time: string;
+  kind?: string;
+  note?: string | null;
 }
 
 interface PetRow {
@@ -33,7 +35,14 @@ interface CourseRow {
 }
 
 function toMedication(row: MedicationRow): Medication {
-  return { id: row.id ?? "", name: row.name, dose: row.dose ?? "", doseTime: row.dose_time.slice(0, 5) };
+  return {
+    id: row.id ?? "",
+    name: row.name,
+    dose: row.dose ?? "",
+    doseTime: row.dose_time.slice(0, 5),
+    kind: row.kind === "feeding" ? "feeding" : "medication",
+    note: row.note?.trim() || null,
+  };
 }
 
 /** One-to-one embeds may come back as an object or a one-element array. */
@@ -93,7 +102,7 @@ export async function getCourse(id: string, userId: string): Promise<CourseResul
   const { data, error } = await supabase
     .from("courses")
     .select(
-      "id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, medications(id, name, dose, dose_time), course_members(role, user_id)",
+      "id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, medications(id, name, dose, dose_time, kind, note), course_members(role, user_id)",
     )
     .eq("id", id)
     .eq("course_members.user_id", userId)

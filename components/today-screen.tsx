@@ -1,34 +1,24 @@
-import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/back-button";
+import { DayNav } from "@/components/day-nav";
 import { DoseCardSkeleton } from "@/components/dose-card-skeleton";
 import { ErrorMessage } from "@/components/error-message";
-import { PetCard } from "@/components/pet-card";
+import { PetCarousel } from "@/components/pet-carousel";
 import { TabBar } from "@/components/tab-bar";
 import { TodayDoses } from "@/components/today-doses";
+import { Button } from "@/components/ui/button";
 import { courseProgress, moscowNow, progressLabel } from "@/lib/courses/schedule";
-import { SPECIES_LABELS, type Course } from "@/lib/courses/types";
-import { demoCourse } from "@/lib/today/demo";
-import type { TodayDose } from "@/lib/today/doses";
-import { MARK_ERROR_MESSAGES } from "@/lib/today/mark-errors";
+import { SPECIES_LABELS } from "@/lib/courses/types";
+import type { Pet } from "@/lib/pets/queries";
+import { demoTodayData } from "@/lib/today/demo";
+import { todayHref, type TodayLinkQuery } from "@/lib/today/links";
+import type { TodayData } from "@/lib/today/queries";
 
 /** What /today shows: decided by the page from ?state= and the database. */
 export type TodayView =
   | { kind: "demo"; state: "loading" | "empty" | "error" }
-  | { kind: "live"; course: Course; doses: TodayDose[] }
-  | { kind: "no_courses" }
+  /** query — the parameters of the current address (course, pet, date) for the links of the screen. */
+  | { kind: "live"; data: TodayData; stackOpen: boolean; query: TodayLinkQuery }
   | { kind: "error"; retryHref: string };
-
-// The day is Moscow's, as taken_on in the database.
-const dateFormat = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/Moscow",
-});
-
-function formatDate(date: Date): string {
-  // "17 декабря 2026 г." -> "17 декабря 2026"
-  return dateFormat.format(date).replace(/\s*г\.$/, "");
-}
 
 function LoadError({ retryHref }: { retryHref: string }) {
   return (
@@ -45,123 +35,185 @@ function LoadError({ retryHref }: { retryHref: string }) {
   );
 }
 
-function NoDoses() {
+const noDoses = (
+  <ErrorMessage tone="neutral" title="На этот день приёмов нет" description="В плане лечения на этот день ничего не назначено." />
+);
+
+function NewCourse({ title, description }: { title: string; description: string }) {
   return (
     <ErrorMessage
       tone="neutral"
-      title="На сегодня приёмов нет"
-      description="Добавьте курс или проверьте расписание в «Мои курсы»."
+      title={title}
+      description={description}
       action={
         <Button asChild>
-          <a href="/courses">Мои курсы</a>
+          <a href="/courses/new">Новый курс</a>
         </Button>
       }
     />
   );
 }
 
-function DosesPanel({ view, today }: { view: TodayView; today: string }) {
-  switch (view.kind) {
-    case "demo":
-      if (view.state === "loading") {
-        return (
-          <div aria-busy="true" className="flex flex-col gap-2">
-            <p className="sr-only">Загружаем приёмы</p>
-            <DoseCardSkeleton />
-            <DoseCardSkeleton />
-            <DoseCardSkeleton />
-          </div>
-        );
-      }
-      return view.state === "empty" ? <NoDoses /> : <LoadError retryHref="/today" />;
-    case "error":
-      return <LoadError retryHref={view.retryHref} />;
-    case "no_courses":
-      return (
-        <ErrorMessage
-          tone="neutral"
-          title="Курсов пока нет"
-          description="Создайте курс в «Мои курсы» — и его приёмы появятся здесь."
-          action={
-            <Button asChild>
-              <a href="/courses">Мои курсы</a>
-            </Button>
-          }
-        />
-      );
-    case "live": {
-      const { course, doses } = view;
-      if (courseProgress(course.startDate, course.endDate, today).kind !== "active") {
-        return (
-          <ErrorMessage
-            tone="neutral"
-            title={MARK_ERROR_MESSAGES.inactive}
-            description={progressLabel(courseProgress(course.startDate, course.endDate, today), course.startDate)}
-            action={
-              <Button asChild>
-                <a href={`/courses/${course.id}`}>К курсу</a>
-              </Button>
-            }
-          />
-        );
-      }
-      return doses.length === 0 ? <NoDoses /> : <TodayDoses doses={doses} />;
-    }
-  }
+/** Pets of the carousel: the selected one first (it is visible without scrolling), each links to its day. */
+function carouselPets(pets: Pet[], selectedId: string | null) {
+  const ordered = [...pets.filter((p) => p.id === selectedId), ...pets.filter((p) => p.id !== selectedId)];
+  return ordered.map((p) => ({
+    id: p.id,
+    name: p.name,
+    species: SPECIES_LABELS[p.species],
+    breed: p.breed,
+    birthDate: p.birthDate,
+    sex: p.sex,
+    href: todayHref({ pet: p.id }),
+    selected: p.id === selectedId,
+  }));
 }
 
-function header(view: TodayView, today: string) {
-  if (view.kind === "demo") return demoCourse(today);
-  if (view.kind !== "live") return null;
-  const { course } = view;
-  return {
-    petName: course.petName,
-    petSpecies: SPECIES_LABELS[course.petSpecies],
-    petBreed: course.petBreed,
-    petBirthDate: course.petBirthDate,
-    petSex: course.petSex,
-    title: course.title,
-    progress: progressLabel(courseProgress(course.startDate, course.endDate, today), course.startDate),
-  };
+function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <section aria-labelledby="doses-title" className="flex flex-col gap-2 rounded-card bg-muted p-2 pb-6 text-ink">
+      <h2 id="doses-title" className="px-4 pt-2 font-display text-label-s">
+        Приём лекарств
+      </h2>
+      {children}
+    </section>
+  );
 }
 
-// "Today" screen after the Figma frame «Сегодня» (11:364), limited to PRODUCT.md scope.
-export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?: Date }) {
-  const today = moscowNow(now).date;
-  const head = header(view, today);
+/** Back button and the pet carousel: 8 apart, as in the frame. The carousel runs to the right screen edge. */
+function Top({ carousel }: { carousel?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <BackButton href="/courses" label="На главную" />
+      {carousel && <div className="-mr-4 sm:-mr-6">{carousel}</div>}
+    </div>
+  );
+}
+
+/**
+ * Day switcher and the doses panel without a gap: the 44px arrows already leave 12 under the date text
+ * (16 in the frame; 4 is not on the spacing scale).
+ */
+function DayBlock({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-col">{children}</div>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-8 sm:px-6">
-        {head && (
-          <PetCard
-            name={head.petName}
-            species={head.petSpecies}
-            breed={head.petBreed}
-            birthDate={head.petBirthDate}
-            sex={head.petSex}
-            today={today}
-          />
-        )}
-
-        <header className="flex min-w-0 flex-col gap-2">
-          <h1 className="truncate text-title font-bold text-surface">{head ? head.title : "Сегодня"}</h1>
-          {head && <p className="text-body text-on-canvas-muted">{head.progress}</p>}
-          <p className="font-display text-label text-surface">
-            <time dateTime={today}>{formatDate(now)}</time>
-          </p>
-        </header>
-
-        <section aria-labelledby="doses-title" className="flex flex-col gap-4 rounded-card bg-muted p-4 text-ink">
-          <h2 id="doses-title" className="text-caption font-semibold">
-            Приём лекарств
-          </h2>
-          <DosesPanel view={view} today={today} />
-        </section>
-
+      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 overflow-x-clip px-4 pt-8 sm:px-6">
+        {children}
         {/* Keeps the last block clear of the fixed tab bar. */}
         <div aria-hidden="true" className="h-32 shrink-0" />
       </main>
       <TabBar active="today" />
     </>
+  );
+}
+
+function Header({ title, progress }: { title: string; progress: string }) {
+  return (
+    <header className="flex min-w-0 flex-col">
+      <h1 className="break-words text-title font-bold text-surface">{title}</h1>
+      <p className="text-body text-on-canvas-muted">{progress}</p>
+    </header>
+  );
+}
+
+// "Today" screen after the Figma frames «Сегодня» (11:364, stack collapsed) and «Сегодня 2» (11:790, ?stack=open).
+export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?: Date }) {
+  const today = moscowNow(now).date;
+
+  if (view.kind === "error") {
+    return (
+      <Shell>
+        <Top />
+        <h1 className="text-title font-bold text-surface">Сегодня</h1>
+        <Panel>
+          <LoadError retryHref={view.retryHref} />
+        </Panel>
+      </Shell>
+    );
+  }
+
+  if (view.kind === "demo") {
+    const demo = demoTodayData(today);
+    return (
+      <Shell>
+        <Top carousel={<PetCarousel pets={carouselPets(demo.pets, demo.selectedPetId)} today={today} />} />
+        <Header title={demo.course.title} progress="День 2 из 10" />
+        <DayBlock>
+          <DayNav date={today} prevHref={null} nextHref={null} />
+          <Panel>
+            {view.state === "loading" ? (
+              <div aria-busy="true" className="flex flex-col gap-2">
+                <p className="sr-only">Загружаем приёмы</p>
+                <DoseCardSkeleton />
+                <DoseCardSkeleton />
+                <DoseCardSkeleton />
+              </div>
+            ) : view.state === "empty" ? (
+              noDoses
+            ) : (
+              <LoadError retryHref="/today" />
+            )}
+          </Panel>
+        </DayBlock>
+      </Shell>
+    );
+  }
+
+  const { data, query, stackOpen } = view;
+  const { course } = data;
+  const pet = data.pets.find((p) => p.id === data.selectedPetId);
+  const here: TodayLinkQuery = { course: query.course, pet: query.pet, date: query.date };
+  return (
+    <Shell>
+      <Top
+        carousel={
+          data.pets.length > 0 ? <PetCarousel pets={carouselPets(data.pets, data.selectedPetId)} today={today} /> : undefined
+        }
+      />
+      {course ? (
+        <>
+          <Header
+            title={course.title}
+            progress={progressLabel(courseProgress(course.startDate, course.endDate, data.date), course.startDate)}
+          />
+          <DayBlock>
+            <DayNav
+              date={data.date}
+              prevHref={data.nav.prev ? todayHref({ ...here, date: data.nav.prev }) : null}
+              nextHref={data.nav.next ? todayHref({ ...here, date: data.nav.next }) : null}
+            />
+            <Panel>
+              {data.doses.length === 0 ? (
+                noDoses
+              ) : (
+                <TodayDoses
+                  key={`${course.id}-${data.date}`}
+                  doses={data.doses}
+                  kind={data.kind}
+                  stackOpen={stackOpen}
+                  openStackHref={todayHref({ ...here, stack: "open" })}
+                  closeStackHref={todayHref(here)}
+                />
+              )}
+            </Panel>
+          </DayBlock>
+        </>
+      ) : (
+        <Panel>
+          {pet ? (
+            <NewCourse
+              title="Курса пока нет"
+              description={`У питомца ${pet.name} нет курса лечения. Курс создаётся по назначению врача.`}
+            />
+          ) : (
+            <NewCourse title="Курсов пока нет" description="Создайте курс по назначению врача — и его приёмы появятся здесь." />
+          )}
+        </Panel>
+      )}
+    </Shell>
   );
 }

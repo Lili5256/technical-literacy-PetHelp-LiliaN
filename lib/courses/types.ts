@@ -20,12 +20,18 @@ export function isPetSpecies(value: unknown): value is PetSpecies {
   return PET_SPECIES.some((s) => s === value);
 }
 
-/** Medication as stored; doseTime is "HH:MM". */
+export type MedicationKind = "medication" | "feeding";
+
+/** Medication as stored; doseTime is "HH:MM". kind and note are read only where the screen needs them. */
 export interface Medication {
   id: string;
   name: string;
   dose: string;
   doseTime: string;
+  /** medications.kind; "medication" when not read. */
+  kind?: MedicationKind;
+  /** medications.note («с едой», «натощак»). */
+  note?: string | null;
 }
 
 /** Course as shown in the list and on the course page. Dates are "YYYY-MM-DD". */

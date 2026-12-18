@@ -3,6 +3,7 @@ export { ArrowIcon } from "./arrow";
 export { BackIcon } from "./back";
 export { CalendarIcon } from "./calendar";
 export { CheckIcon } from "./check";
+export { ChevronIcon } from "./chevron";
 export { FemaleIcon } from "./female";
 export { HomeIcon } from "./home";
 export { MaleIcon } from "./male";
