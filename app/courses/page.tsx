@@ -1,10 +1,8 @@
 import { CoursesScreen } from "@/components/courses-screen";
-import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
 import { listMyCourses } from "@/lib/courses/queries";
 import type { Course } from "@/lib/courses/types";
 import { parseTodayState, type TodayState } from "@/lib/today-state";
-import { signOut } from "./actions";
 
 export default async function CoursesPage({
   searchParams,
@@ -24,17 +22,5 @@ export default async function CoursesPage({
     else courses = result.courses;
   }
 
-  return (
-    <CoursesScreen
-      state={state}
-      courses={courses}
-      headerAction={
-        <form action={signOut}>
-          <Button type="submit" variant="tertiary">
-            Выйти
-          </Button>
-        </form>
-      }
-    />
-  );
+  return <CoursesScreen state={state} courses={courses} />;
 }

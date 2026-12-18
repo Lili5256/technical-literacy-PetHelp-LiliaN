@@ -17,7 +17,7 @@ export function CourseScreenShell({ title, children }: { title?: string; childre
         {/* Keeps the last block clear of the fixed tab bar. */}
         <div aria-hidden="true" className="h-32 shrink-0" />
       </main>
-      <TabBar active="courses" />
+      <TabBar active="home" />
     </>
   );
 }

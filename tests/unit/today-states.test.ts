@@ -66,7 +66,10 @@ describe("TodayScreen demo states (?state=)", () => {
     for (const state of ["loading", "empty", "error"] as const) {
       const html = render({ kind: "demo", state });
       expect(html).toContain("Рони");
-      expect(html).toContain("Собака");
+      // Pet Card shows the breed instead of the species, the age and the sex (spec 014).
+      expect(html).toContain("Бернский зенненхунд");
+      expect(html).toContain("3 года");
+      expect(html).toContain('aria-label="самец"');
       expect(html).toContain("Лечение Рони");
       expect(html).toContain("День 2 из 10");
       expect(html).not.toContain("Барсик");

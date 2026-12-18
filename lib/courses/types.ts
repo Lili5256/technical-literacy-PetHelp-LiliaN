@@ -10,6 +10,12 @@ export const SPECIES_LABELS: Record<PetSpecies, string> = {
   other: "Другое",
 };
 
+export type PetSex = "male" | "female";
+
+export function isPetSex(value: unknown): value is PetSex {
+  return value === "male" || value === "female";
+}
+
 export function isPetSpecies(value: unknown): value is PetSpecies {
   return PET_SPECIES.some((s) => s === value);
 }
@@ -30,6 +36,10 @@ export interface Course {
   petId: string;
   petName: string;
   petSpecies: PetSpecies;
+  petBreed: string | null;
+  /** "YYYY-MM-DD" or null. */
+  petBirthDate: string | null;
+  petSex: PetSex | null;
   startDate: string;
   endDate: string;
   role: CourseRole;

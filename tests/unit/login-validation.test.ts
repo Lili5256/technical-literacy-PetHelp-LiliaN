@@ -63,6 +63,8 @@ describe("authRedirectPath", () => {
     expect(authRedirectPath("/courses", false)).toBe("/login");
     expect(authRedirectPath("/courses/new", false)).toBe("/login");
     expect(authRedirectPath("/today", false)).toBe("/login");
+    expect(authRedirectPath("/profile", false)).toBe("/login");
+    expect(authRedirectPath("/profile", true)).toBeNull();
     expect(authRedirectPath("/courses", true)).toBeNull();
     expect(authRedirectPath("/coursesx", false)).toBeNull();
   });

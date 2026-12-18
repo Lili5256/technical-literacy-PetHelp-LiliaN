@@ -2,7 +2,7 @@
 import { isCourseRole } from "@/lib/course-roles";
 import { isNotFoundError } from "@/lib/courses/db-errors";
 import { byTime } from "@/lib/courses/schedule";
-import { isPetSpecies, type Course, type Medication } from "@/lib/courses/types";
+import { isPetSex, isPetSpecies, type Course, type Medication } from "@/lib/courses/types";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +18,9 @@ interface PetRow {
   id: string;
   name: string;
   species: string;
+  breed?: string | null;
+  birth_date?: string | null;
+  sex?: string | null;
 }
 
 interface CourseRow {
@@ -48,6 +51,9 @@ function toCourse(row: CourseRow, role: unknown): Course | null {
     petId: pet.id,
     petName: pet.name,
     petSpecies: pet.species,
+    petBreed: pet.breed || null,
+    petBirthDate: pet.birth_date ?? null,
+    petSex: isPetSex(pet.sex) ? pet.sex : null,
     startDate: row.start_date,
     endDate: row.end_date,
     role,
@@ -63,7 +69,7 @@ export async function listMyCourses(userId: string): Promise<ListResult> {
   if (!supabase) return { ok: false };
   const { data, error } = await supabase
     .from("course_members")
-    .select("role, courses(id, title, pets(id, name, species), start_date, end_date, medications(name, dose_time))")
+    .select("role, courses(id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, medications(name, dose_time))")
     .eq("user_id", userId);
   if (error || !data) return { ok: false };
 
@@ -87,7 +93,7 @@ export async function getCourse(id: string, userId: string): Promise<CourseResul
   const { data, error } = await supabase
     .from("courses")
     .select(
-      "id, title, pets(id, name, species), start_date, end_date, medications(id, name, dose, dose_time), course_members(role, user_id)",
+      "id, title, pets(id, name, species, breed, birth_date, sex), start_date, end_date, medications(id, name, dose, dose_time), course_members(role, user_id)",
     )
     .eq("id", id)
     .eq("course_members.user_id", userId)

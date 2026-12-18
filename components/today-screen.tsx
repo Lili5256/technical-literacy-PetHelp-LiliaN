@@ -111,12 +111,15 @@ function DosesPanel({ view, today }: { view: TodayView; today: string }) {
 }
 
 function header(view: TodayView, today: string) {
-  if (view.kind === "demo") return demoCourse;
+  if (view.kind === "demo") return demoCourse(today);
   if (view.kind !== "live") return null;
   const { course } = view;
   return {
     petName: course.petName,
     petSpecies: SPECIES_LABELS[course.petSpecies],
+    petBreed: course.petBreed,
+    petBirthDate: course.petBirthDate,
+    petSex: course.petSex,
     title: course.title,
     progress: progressLabel(courseProgress(course.startDate, course.endDate, today), course.startDate),
   };
@@ -129,7 +132,16 @@ export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?:
   return (
     <>
       <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 pt-8 sm:px-6">
-        {head && <PetCard name={head.petName} species={head.petSpecies} />}
+        {head && (
+          <PetCard
+            name={head.petName}
+            species={head.petSpecies}
+            breed={head.petBreed}
+            birthDate={head.petBirthDate}
+            sex={head.petSex}
+            today={today}
+          />
+        )}
 
         <header className="flex min-w-0 flex-col gap-2">
           <h1 className="truncate text-title font-bold text-surface">{head ? head.title : "Сегодня"}</h1>

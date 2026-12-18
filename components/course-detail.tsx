@@ -11,7 +11,14 @@ export function CourseDetail({ course, now, ownerActions }: { course: Course; no
   const progress = courseProgress(course.startDate, course.endDate, moscowNow(now).date);
   return (
     <div className="flex flex-col gap-6">
-      <PetCard name={course.petName} species={SPECIES_LABELS[course.petSpecies]}>
+      <PetCard
+        name={course.petName}
+        species={SPECIES_LABELS[course.petSpecies]}
+        breed={course.petBreed}
+        birthDate={course.petBirthDate}
+        sex={course.petSex}
+        today={moscowNow(now).date}
+      >
         <div className="flex min-w-0 flex-col gap-2 rounded-card bg-accent p-4 text-ink">
           <h1 className="line-clamp-2 break-words text-title font-bold">{course.title}</h1>
           <p className="text-caption font-semibold">{ROLE_LABELS[course.role]}</p>

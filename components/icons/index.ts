@@ -1,0 +1,11 @@
+export type { IconProps } from "./icon";
+export { ArrowIcon } from "./arrow";
+export { BackIcon } from "./back";
+export { CalendarIcon } from "./calendar";
+export { CheckIcon } from "./check";
+export { FemaleIcon } from "./female";
+export { HomeIcon } from "./home";
+export { MaleIcon } from "./male";
+export { PencilIcon } from "./pencil";
+export { PlusIcon } from "./plus";
+export { ProfileIcon } from "./profile";

@@ -8,13 +8,6 @@ import type { CourseFormState, CourseInput } from "@/lib/courses/types";
 import { courseInputFromFormData, hasCourseErrors, normalizeCourse, validateCourse } from "@/lib/courses/validate-course";
 import { createClient } from "@/lib/supabase/server";
 
-export async function signOut() {
-  const supabase = await createClient();
-  // Clears the session cookies even if the network call fails.
-  await supabase?.auth.signOut().catch(() => undefined);
-  redirect("/login");
-}
-
 /** Optional fields of a course that the current form does not show; kept as they are on update. */
 interface CourseExtras {
   p_visit_date: string | null;

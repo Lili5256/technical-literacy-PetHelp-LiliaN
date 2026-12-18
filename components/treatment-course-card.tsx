@@ -12,7 +12,14 @@ export function TreatmentCourseCard({ course, now }: { course: Course; now: Date
       href={`/courses/${course.id}`}
       className="block rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
-      <PetCard name={course.petName} species={SPECIES_LABELS[course.petSpecies]}>
+      <PetCard
+        name={course.petName}
+        species={SPECIES_LABELS[course.petSpecies]}
+        breed={course.petBreed}
+        birthDate={course.petBirthDate}
+        sex={course.petSex}
+        today={moscowNow(now).date}
+      >
         <div className="flex items-center gap-4 rounded-card bg-accent p-4 text-ink">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h2 className="line-clamp-2 break-words text-title font-bold">{course.title}</h2>
