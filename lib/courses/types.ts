@@ -26,6 +26,8 @@ export interface Medication {
 export interface Course {
   id: string;
   title: string;
+  /** Pet of the course (pets table); petName and petSpecies are read from it. */
+  petId: string;
   petName: string;
   petSpecies: PetSpecies;
   startDate: string;

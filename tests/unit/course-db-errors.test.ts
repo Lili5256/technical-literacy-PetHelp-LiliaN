@@ -15,12 +15,15 @@ function allText(result: ReturnType<typeof courseSaveError>): string {
 
 describe("courseSaveError: check constraints go to their fields", () => {
   test.each([
-    ["courses_pet_name_check", "courses", "petName", "Кличка — от 1 до 40 символов"],
+    ["pets_name_check", "pets", "petName", "Кличка — от 1 до 40 символов"],
     ["courses_title_check", "courses", "title", "Название курса — от 1 до 80 символов"],
-    ["courses_pet_species_check", "courses", "petSpecies", "Выберите вид питомца: кот, собака или другое"],
+    ["pets_species_check", "pets", "petSpecies", "Выберите вид питомца: кот, собака или другое"],
     ["courses_dates_check", "courses", "endDate", "Дата окончания не раньше даты начала"],
     ["medications_name_check", "medications", "medications", "Название каждого препарата — от 1 до 80 символов"],
     ["medications_dose_check", "medications", "medications", "Доза каждого препарата — от 1 до 80 символов"],
+    ["medications_note_check", "medications", "medications", "Заметка к препарату — не длиннее 200 символов"],
+    ["course_stages_days_check", "course_stages", "medications", "Дни этапа: начало от 1 и не позже конца"],
+    ["course_stages_note_check", "course_stages", "medications", "Заметка этапа — не длиннее 500 символов"],
   ])("%s -> %s", (constraint, table, field, message) => {
     const result = courseSaveError(check(constraint, table));
     expect(result.fieldErrors[field]).toBe(message);
@@ -47,6 +50,52 @@ describe("courseSaveError: other database errors", () => {
     expect(result.fieldErrors.medications).toContain("«Синулокс»");
     expect(result.fieldErrors.medications).toContain("отметки приёма");
     expect(allText(result)).not.toContain("medication_has_marks");
+  });
+
+  test("PH004 (no stages) -> medications field", () => {
+    const result = courseSaveError({ code: "PH004", message: "stages_required" });
+    expect(result.fieldErrors.medications).toBe(COURSE_ERROR_MESSAGES.stagesRequired);
+    expect(allText(result)).not.toContain("stages_required");
+  });
+
+  test("PH005 (stages overlap) -> days from detail", () => {
+    const result = courseSaveError({ code: "PH005", message: "stages_overlap", details: "1–3 и 3–5" });
+    expect(result.fieldErrors.medications).toBe("Этапы пересекаются по дням: 1–3 и 3–5. Исправьте дни этапов");
+    expect(allText(result)).not.toContain("stages_overlap");
+  });
+
+  test("PH006 (stage after the course end) -> stage days and course length", () => {
+    const result = courseSaveError({ code: "PH006", message: "stage_out_of_range", details: "8–12; 10" });
+    expect(result.fieldErrors.medications).toBe(
+      "Этап «дни 8–12» выходит за конец курса (10 дн.). Исправьте дни этапа или даты курса",
+    );
+  });
+
+  test("PH007 (removed stage has marks) -> stage days", () => {
+    const result = courseSaveError({ code: "PH007", message: "stage_has_marks", details: "1–3" });
+    expect(result.fieldErrors.medications).toBe(
+      "Нельзя удалить этап «дни 1–3»: по его препаратам уже есть отметки приёма. Верните этап",
+    );
+  });
+
+  test.each(["PH005", "PH006", "PH007"])("%s without detail or with raw text -> message without detail", (code) => {
+    for (const details of [null, 'Key (course_id)=(x) violates constraint "y"']) {
+      const result = courseSaveError({ code, message: "raw", details });
+      expect(result.fieldErrors.medications).toMatch(/^(Этапы пересекаются по дням\.|Этап выходит|Нельзя удалить этап:)/);
+      expect(allText(result)).not.toMatch(RAW);
+    }
+  });
+
+  test("PH008 (pet not found or not own) -> pet name field", () => {
+    const result = courseSaveError({ code: "PH008", message: "pet_not_found" });
+    expect(result.fieldErrors.petName).toBe(COURSE_ERROR_MESSAGES.petNotFound);
+    expect(allText(result)).not.toContain("pet_not_found");
+  });
+
+  test("PH009 (stage or medication of another course) -> reopen the course", () => {
+    const result = courseSaveError({ code: "PH009", message: "plan_item_not_found" });
+    expect(result.formError).toBe(COURSE_ERROR_MESSAGES.planItemNotFound);
+    expect(result.fieldErrors).toEqual({});
   });
 
   test.each(["PH003", "42501", "PGRST116"])("%s -> not found or no rights", (code) => {

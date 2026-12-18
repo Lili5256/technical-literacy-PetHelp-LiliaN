@@ -14,11 +14,16 @@ interface MedicationRow {
   dose_time: string;
 }
 
+interface PetRow {
+  id: string;
+  name: string;
+  species: string;
+}
+
 interface CourseRow {
   id: string;
   title: string;
-  pet_name: string;
-  pet_species: string;
+  pets: PetRow | PetRow[] | null;
   start_date: string;
   end_date: string;
   medications: MedicationRow[] | null;
@@ -28,24 +33,26 @@ function toMedication(row: MedicationRow): Medication {
   return { id: row.id ?? "", name: row.name, dose: row.dose ?? "", doseTime: row.dose_time.slice(0, 5) };
 }
 
+/** One-to-one embeds may come back as an object or a one-element array. */
+function one<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
 function toCourse(row: CourseRow, role: unknown): Course | null {
-  if (!isCourseRole(role) || !isPetSpecies(row.pet_species)) return null;
+  const pet = one(row.pets);
+  if (!isCourseRole(role) || !pet || !isPetSpecies(pet.species)) return null;
   return {
     id: row.id,
     title: row.title,
-    petName: row.pet_name,
-    petSpecies: row.pet_species,
+    petId: pet.id,
+    petName: pet.name,
+    petSpecies: pet.species,
     startDate: row.start_date,
     endDate: row.end_date,
     role,
     medications: byTime((row.medications ?? []).map(toMedication)),
   };
-}
-
-/** One-to-one embeds may come back as an object or a one-element array. */
-function one<T>(value: T | T[] | null | undefined): T | null {
-  if (Array.isArray(value)) return value[0] ?? null;
-  return value ?? null;
 }
 
 export type ListResult = { ok: true; courses: Course[] } | { ok: false };
@@ -56,7 +63,7 @@ export async function listMyCourses(userId: string): Promise<ListResult> {
   if (!supabase) return { ok: false };
   const { data, error } = await supabase
     .from("course_members")
-    .select("role, courses(id, title, pet_name, pet_species, start_date, end_date, medications(name, dose_time))")
+    .select("role, courses(id, title, pets(id, name, species), start_date, end_date, medications(name, dose_time))")
     .eq("user_id", userId);
   if (error || !data) return { ok: false };
 
@@ -80,7 +87,7 @@ export async function getCourse(id: string, userId: string): Promise<CourseResul
   const { data, error } = await supabase
     .from("courses")
     .select(
-      "id, title, pet_name, pet_species, start_date, end_date, medications(id, name, dose, dose_time), course_members(role, user_id)",
+      "id, title, pets(id, name, species), start_date, end_date, medications(id, name, dose, dose_time), course_members(role, user_id)",
     )
     .eq("id", id)
     .eq("course_members.user_id", userId)

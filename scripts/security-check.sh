@@ -11,8 +11,9 @@
 # a mode-600 temp file (-H @file) and stdin, so they do not show up in `ps`.
 #
 # Deletes nothing and does not touch the schema. The only data change: one helper dose mark
-# for today (step 7.1). Steps 3 and 4 send the current values, so even a broken policy
-# would not change the data.
+# for today (step 7.1). Steps 3, 4 and 9.3 send the current values, so even a broken policy
+# would not change the data. Steps 9.4–9.6 would also be stopped by foreign keys / unique,
+# and 9.7 reuses the medication already marked in 7.1 (spec 012).
 #
 # Exit code: 0 — no FAIL, 1 — at least one FAIL or setup error.
 
@@ -134,7 +135,8 @@ SUMMARY=()
 FAILS=0
 SKIPS=0
 
-# One rule: "STATUS=BODY_RULE"; BODY_RULE: [] (empty array) | any | a Postgres error code.
+# One rule: "STATUS=BODY_RULE"; BODY_RULE: [] (empty array) | nonempty (array with rows) | any |
+# a Postgres error code.
 matches() {
   local rule="$1" want_status="${1%%=*}" want_body="${1#*=}" trimmed
   [[ "$STATUS" == "$want_status" ]] || return 1
@@ -143,6 +145,10 @@ matches() {
     "[]")
       trimmed="$(tr -d '[:space:]' <<<"$BODY")"
       [[ "$trimmed" == "[]" ]]
+      ;;
+    nonempty)
+      trimmed="$(tr -d '[:space:]' <<<"$BODY")"
+      [[ "$trimmed" == \[\{* ]]
       ;;
     *) grep -Eq "\"code\" *: *\"$want_body\"" <<<"$BODY" ;;
   esac
@@ -219,6 +225,17 @@ COURSE_ID="$(uuids <<<"$BODY" | head -n1)"
   fail_setup "owner не видит курс «Лечение Барсика» (HTTP $STATUS). Выполните supabase/seed.sql в SQL Editor."
 COURSE_TITLE="$(sed -n 's/.*"title" *: *"\(\([^"\\]\|\\.\)*\)".*/\1/p' <<<"$BODY")"
 
+call owner GET "/rest/v1/courses?select=pet_id&id=eq.$COURSE_ID"
+PET_ID="$(sed -n 's/.*"pet_id" *: *"\([0-9a-f-]\{36\}\)".*/\1/p' <<<"$BODY")"
+[[ -n "$PET_ID" ]] || fail_setup "у курса «Лечение Барсика» нет pet_id (HTTP $STATUS). Примените миграцию design_schema."
+
+call owner GET "/rest/v1/pets?select=name&id=eq.$PET_ID"
+PET_NAME="$(sed -n 's/.*"name" *: *"\(\([^"\\]\|\\.\)*\)".*/\1/p' <<<"$BODY")"
+[[ -n "$PET_NAME" ]] || fail_setup "owner не видит питомца курса «Лечение Барсика» (HTTP $STATUS)."
+
+# A pet id that belongs to nobody: an attempt to attach a course to a foreign pet.
+FOREIGN_PET_ID="00000000-0000-4000-8000-000000000000"
+
 call owner GET "/rest/v1/medications?select=id&course_id=eq.$COURSE_ID&order=dose_time"
 mapfile -t MED_IDS < <(uuids <<<"$BODY")
 ((${#MED_IDS[@]} > 0)) || fail_setup "у курса «Лечение Барсика» нет препаратов (HTTP $STATUS)."
@@ -235,8 +252,8 @@ for med in "${MED_IDS[@]}"; do
   if ! grep -qx "$med" <<<"$MARKED"; then MARK_MED="$med"; break; fi
 done
 
-printf 'Курс «Лечение Барсика»: %s; препаратов: %s; без отметки сегодня: %s\n' \
-  "$COURSE_ID" "${#MED_IDS[@]}" "${MARK_MED:-нет}"
+printf 'Курс «Лечение Барсика»: %s; питомец: %s; препаратов: %s; без отметки сегодня: %s\n' \
+  "$COURSE_ID" "$PET_ID" "${#MED_IDS[@]}" "${MARK_MED:-нет}"
 
 # ---------------------------------------------------------------------------
 # 1–8
@@ -269,12 +286,12 @@ check 5.2 "helper меняет свою роль на owner" helper PATCH \
   "{\"role\":\"owner\"}" "return=representation" \
   "Проверьте в SQL Editor роль helper в курсе Барсика: она должна быть helper." "${DENIED[@]}"
 
-check 6.1 "owner создаёт курс с пустой кличкой напрямую" owner POST "/rest/v1/courses" \
-  "{\"pet_name\":\"\",\"pet_species\":\"cat\",\"title\":\"Проверка безопасности\",\"start_date\":\"$TODAY\",\"end_date\":\"$TODAY\"}" \
+check 6.1 "owner создаёт питомца с пустой кличкой напрямую" owner POST "/rest/v1/pets" \
+  "{\"name\":\"\",\"species\":\"cat\"}" \
   "return=minimal" \
-  "База приняла курс: удалите тестовый курс «Проверка безопасности» вручную на /courses." "400=23514"
+  "База приняла питомца с пустой кличкой: удалите его вручную в Table Editor (pets)." "400=23514"
 check 6.2 "owner создаёт курс с концом раньше начала напрямую" owner POST "/rest/v1/courses" \
-  "{\"pet_name\":\"Проверка\",\"pet_species\":\"cat\",\"title\":\"Проверка безопасности\",\"start_date\":\"$TODAY\",\"end_date\":\"$YESTERDAY\"}" \
+  "{\"pet_id\":\"$PET_ID\",\"title\":\"Проверка безопасности\",\"start_date\":\"$TODAY\",\"end_date\":\"$YESTERDAY\"}" \
   "return=minimal" \
   "База приняла курс: удалите тестовый курс «Проверка безопасности» вручную на /courses." "400=23514"
 
@@ -298,6 +315,39 @@ else
   check 8.2 "helper отмечает приём с подставным taken_on (вчера)" helper POST "/rest/v1/dose_marks" \
     "{\"medication_id\":\"$MARK_MED\",\"taken_on\":\"$YESTERDAY\"}" "return=minimal" \
     "Колонка taken_on доступна для записи — grant шире, чем medication_id." "${DENIED[@]}"
+fi
+
+# ---------------------------------------------------------------------------
+# 9. Pets, plan stages and the dose mark status (spec 012)
+# ---------------------------------------------------------------------------
+check 9.1 "other (не участник) читает питомца owner" other GET "/rest/v1/pets?select=*&id=eq.$PET_ID" "" "" \
+  "other видит чужого питомца — проверьте политику pets_select_owner_or_member." "200=[]"
+check 9.2 "helper читает питомца общего курса" helper GET "/rest/v1/pets?select=id,name&id=eq.$PET_ID" "" "" \
+  "helper не видит питомца своего курса — проверьте can_read_pet." "200=nonempty"
+check 9.3 "helper меняет кличку питомца (то же значение)" helper PATCH "/rest/v1/pets?id=eq.$PET_ID" \
+  "{\"name\":\"$PET_NAME\"}" "return=representation" \
+  "helper смог изменить питомца — меняет только владелец." "200=[]" "${DENIED[@]}"
+check 9.4 "owner создаёт курс с чужим pet_id" owner POST "/rest/v1/courses" \
+  "{\"pet_id\":\"$FOREIGN_PET_ID\",\"title\":\"Проверка безопасности\",\"start_date\":\"$TODAY\",\"end_date\":\"$TODAY\"}" \
+  "return=minimal" \
+  "Отказ не из-за политики (23503 — сработал только внешний ключ): проверьте with check у courses_insert_self_owner." \
+  "${DENIED[@]}"
+check 9.5 "helper создаёт курс на питомца owner" helper POST "/rest/v1/courses" \
+  "{\"pet_id\":\"$PET_ID\",\"title\":\"Проверка безопасности\",\"start_date\":\"$TODAY\",\"end_date\":\"$TODAY\"}" \
+  "return=minimal" \
+  "Отказ не из-за политики (23503 — сработал только внешний ключ): проверьте is_pet_owner в courses_insert_self_owner." \
+  "${DENIED[@]}"
+check 9.6 "helper создаёт этап в курсе Барсика" helper POST "/rest/v1/course_stages" \
+  "{\"course_id\":\"$COURSE_ID\",\"day_from\":1,\"day_to\":1}" "return=minimal" \
+  "Отказ не из-за прав (409 — сработал только unique): проверьте политику course_stages_insert_owner." \
+  "${DENIED[@]}"
+if [[ -z "$MARK_MED" ]]; then
+  skip 9.7 "helper отмечает приём со статусом не из списка"
+else
+  check 9.7 "helper отмечает приём со статусом не из списка" helper POST "/rest/v1/dose_marks" \
+    "{\"medication_id\":\"$MARK_MED\",\"status\":\"lost\"}" "return=minimal" \
+    "Статус не проверяется (409 — сработал только unique): нет dose_marks_status_check или нет grant на status." \
+    "400=23514"
 fi
 
 # ---------------------------------------------------------------------------
