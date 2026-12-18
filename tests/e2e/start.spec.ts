@@ -19,6 +19,8 @@ test("экраны курса без входа перенаправляют н�
     "/today",
     "/profile",
     "/today?course=11111111-1111-4111-8111-111111111111",
+    "/today?sheet=plan",
+    "/today?sheet=recommendations",
     "/courses/new",
     "/courses/11111111-1111-4111-8111-111111111111",
     "/courses/11111111-1111-4111-8111-111111111111/edit",

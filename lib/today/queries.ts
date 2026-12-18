@@ -1,11 +1,12 @@
 // Reads of the "Today" screen through the server Supabase client (user's session, RLS applies).
-import { getCourse, listMyCourses } from "@/lib/courses/queries";
+import { getCourse, listMyCourses, toMedication, type MedicationRow } from "@/lib/courses/queries";
 import { courseProgress, moscowNow } from "@/lib/courses/schedule";
 import type { Course } from "@/lib/courses/types";
 import { listMyPets, type Pet } from "@/lib/pets/queries";
 import { createClient } from "@/lib/supabase/server";
 import { dayKind, dayNav, resolveDate, type DayKind } from "@/lib/today/day";
 import { toTodayDoses, type MarkRow, type TodayDose } from "@/lib/today/doses";
+import type { CoursePlan } from "@/lib/today/plan";
 import { medicationsForDay, planDay, type StageDays } from "@/lib/today/stages";
 
 interface MarkDbRow {
@@ -165,4 +166,54 @@ export async function getTodayMark(medicationId: string, now: Date): Promise<Mar
     .maybeSingle();
   if (error || !data) return null;
   return toMarkRow(data as unknown as MarkDbRow);
+}
+
+interface PlanStageDbRow {
+  id: string;
+  day_from: number;
+  day_to: number;
+  note: string | null;
+  medications: MedicationRow[] | null;
+}
+
+interface PlanCourseDbRow {
+  plan_description: string | null;
+  recommendations: string | null;
+  warning_signs: string | null;
+  follow_up: string | null;
+  course_stages: PlanStageDbRow[] | null;
+}
+
+/**
+ * Plan and recommendations of a course for the sheets of /today (read only while a sheet is open).
+ * null — read error; a course the user cannot see is also null (the screen itself already returned 404).
+ */
+export async function getCoursePlan(courseId: string): Promise<CoursePlan | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("courses")
+    .select(
+      "plan_description, recommendations, warning_signs, follow_up, course_stages(id, day_from, day_to, note, medications!medications_stage_fk(id, name, dose, dose_time, kind, note))",
+    )
+    .eq("id", courseId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as unknown as PlanCourseDbRow;
+  const stages = (row.course_stages ?? [])
+    .map((s) => ({
+      id: s.id,
+      dayFrom: s.day_from,
+      dayTo: s.day_to,
+      note: s.note?.trim() || null,
+      medications: (s.medications ?? []).map(toMedication),
+    }))
+    .sort((a, b) => a.dayFrom - b.dayFrom);
+  return {
+    description: row.plan_description?.trim() || null,
+    stages,
+    recommendations: row.recommendations,
+    warningSigns: row.warning_signs,
+    followUp: row.follow_up,
+  };
 }

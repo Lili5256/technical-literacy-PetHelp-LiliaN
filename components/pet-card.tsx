@@ -50,7 +50,7 @@ export function PetCard({
         >
           {name.slice(0, 1)}
         </span>
-        <p className="min-w-0 flex-1 truncate font-display text-heading-s sm:text-display">
+        <p className="min-w-0 flex-1 truncate font-display text-display">
           {href ? (
             <a
               href={href}

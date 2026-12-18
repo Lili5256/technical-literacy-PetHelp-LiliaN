@@ -3,6 +3,8 @@ import { DayNav } from "@/components/day-nav";
 import { DoseCardSkeleton } from "@/components/dose-card-skeleton";
 import { ErrorMessage } from "@/components/error-message";
 import { PetCarousel } from "@/components/pet-carousel";
+import { PlanSheet, type SheetPlan } from "@/components/plan-sheet";
+import { RecommendationsSheet } from "@/components/recommendations-sheet";
 import { TabBar } from "@/components/tab-bar";
 import { TodayDoses } from "@/components/today-doses";
 import { Button } from "@/components/ui/button";
@@ -13,11 +15,20 @@ import { demoTodayData } from "@/lib/today/demo";
 import { todayHref, type TodayLinkQuery } from "@/lib/today/links";
 import type { TodayData } from "@/lib/today/queries";
 
+/** Sheets of /today (?sheet=plan|recommendations): links and the plan, read only while one of them is open. */
+export interface TodaySheets {
+  open: "plan" | "recommendations" | null;
+  planHref: string;
+  recommendationsHref: string;
+  closeHref: string;
+  plan: SheetPlan;
+}
+
 /** What /today shows: decided by the page from ?state= and the database. */
 export type TodayView =
   | { kind: "demo"; state: "loading" | "empty" | "error" }
   /** query — the parameters of the current address (course, pet, date) for the links of the screen. */
-  | { kind: "live"; data: TodayData; stackOpen: boolean; query: TodayLinkQuery }
+  | { kind: "live"; data: TodayData; stackOpen: boolean; query: TodayLinkQuery; sheets: TodaySheets }
   | { kind: "error"; retryHref: string };
 
 function LoadError({ retryHref }: { retryHref: string }) {
@@ -98,6 +109,20 @@ function DayBlock({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-col">{children}</div>;
 }
 
+/** «План лечения» (yellow) and «Рекомендации» (orange) in a row under the doses panel, as in the frame. */
+function SheetButtons({ sheets }: { sheets: TodaySheets }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Button asChild variant="secondary">
+        <a href={sheets.planHref}>План лечения</a>
+      </Button>
+      <Button asChild>
+        <a href={sheets.recommendationsHref}>Рекомендации</a>
+      </Button>
+    </div>
+  );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -163,7 +188,7 @@ export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?:
     );
   }
 
-  const { data, query, stackOpen } = view;
+  const { data, query, stackOpen, sheets } = view;
   const { course } = data;
   const pet = data.pets.find((p) => p.id === data.selectedPetId);
   const here: TodayLinkQuery = { course: query.course, pet: query.pet, date: query.date };
@@ -186,21 +211,33 @@ export function TodayScreen({ view, now = new Date() }: { view: TodayView; now?:
               prevHref={data.nav.prev ? todayHref({ ...here, date: data.nav.prev }) : null}
               nextHref={data.nav.next ? todayHref({ ...here, date: data.nav.next }) : null}
             />
-            <Panel>
-              {data.doses.length === 0 ? (
-                noDoses
-              ) : (
-                <TodayDoses
-                  key={`${course.id}-${data.date}`}
-                  doses={data.doses}
-                  kind={data.kind}
-                  stackOpen={stackOpen}
-                  openStackHref={todayHref({ ...here, stack: "open" })}
-                  closeStackHref={todayHref(here)}
-                />
-              )}
-            </Panel>
+            <div className="flex flex-col gap-2">
+              <Panel>
+                {data.doses.length === 0 ? (
+                  noDoses
+                ) : (
+                  <TodayDoses
+                    key={`${course.id}-${data.date}`}
+                    doses={data.doses}
+                    kind={data.kind}
+                    stackOpen={stackOpen}
+                    openStackHref={todayHref({ ...here, stack: "open" })}
+                    closeStackHref={todayHref(here)}
+                  />
+                )}
+              </Panel>
+              {/* 8 under the panel, as in the frame. */}
+              <SheetButtons sheets={sheets} />
+            </div>
           </DayBlock>
+          <PlanSheet
+            open={sheets.open === "plan"}
+            closeHref={sheets.closeHref}
+            petName={pet?.name ?? course.petName}
+            startDate={course.startDate}
+            plan={sheets.plan}
+          />
+          <RecommendationsSheet open={sheets.open === "recommendations"} closeHref={sheets.closeHref} plan={sheets.plan} />
         </>
       ) : (
         <Panel>

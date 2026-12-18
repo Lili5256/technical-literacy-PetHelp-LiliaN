@@ -80,11 +80,12 @@ export function BottomSheet({ name, open, closeHref, title, children }: BottomSh
       <div className="flex min-h-0 flex-1 flex-col rounded-t-sheet bg-surface text-ink">
         <div className="flex flex-col items-center gap-2 px-4 pt-2">
           <span aria-hidden="true" className="h-1 w-24 rounded-pill bg-neutral" />
-          <div className="flex w-full min-w-0 items-center justify-between gap-4">
+          {/* The row wraps: a long title keeps whole words, «Закрыть» moves under it to the right. */}
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <h2 id={titleId} className="min-w-0 break-words text-title font-bold">
               {title}
             </h2>
-            <Button type="button" variant="tertiary" onClick={requestClose}>
+            <Button type="button" variant="tertiary" onClick={requestClose} className="ml-auto">
               Закрыть
             </Button>
           </div>

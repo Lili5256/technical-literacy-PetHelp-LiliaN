@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface MedicationRow {
+export interface MedicationRow {
   id?: string;
   name: string;
   dose?: string;
@@ -34,7 +34,7 @@ interface CourseRow {
   medications: MedicationRow[] | null;
 }
 
-function toMedication(row: MedicationRow): Medication {
+export function toMedication(row: MedicationRow): Medication {
   return {
     id: row.id ?? "",
     name: row.name,

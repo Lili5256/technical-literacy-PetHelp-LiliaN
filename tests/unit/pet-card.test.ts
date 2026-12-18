@@ -46,6 +46,12 @@ describe("PetCard", () => {
     expect(html.match(/<a /g)).toHaveLength(2);
     expect(html).toContain('href="/?pet=p1" aria-current="true"');
   });
+
+  test("name in Display (frame: Unbounded 48), one line with an ellipsis", () => {
+    const html = render({ name: "Принцесса Анастасия Вторая" });
+    expect(html).toMatch(/<p class="min-w-0 flex-1 truncate font-display text-display">Принцесса Анастасия Вторая<\/p>/);
+    expect(html).not.toContain("text-heading-s");
+  });
 });
 
 describe("PetCarousel", () => {
@@ -62,6 +68,8 @@ describe("PetCarousel", () => {
     expect(two).toContain('aria-label="Питомцы"');
     expect(two).toContain("overflow-x-auto");
     expect(two.match(/basis-5\/6/g)).toHaveLength(2);
+    // min-w-0: a long name is cut with an ellipsis instead of widening the card.
+    expect(two.match(/<li class="min-w-0 shrink-0/g)).toHaveLength(2);
     expect(two).toContain("Муза");
     const one = renderToStaticMarkup(createElement(PetCarousel, { pets: [{ ...roni, id: "p1" }] }));
     expect(one).toContain("basis-full");

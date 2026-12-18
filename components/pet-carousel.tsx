@@ -17,7 +17,7 @@ export function PetCarousel({ pets, today }: { pets: CarouselPet[]; today?: stri
       className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-primary"
     >
       {pets.map(({ id, ...pet }) => (
-        <li key={id} className={cn("shrink-0 snap-start", single ? "basis-full" : "basis-5/6")}>
+        <li key={id} className={cn("min-w-0 shrink-0 snap-start", single ? "basis-full" : "basis-5/6")}>
           <PetCard {...pet} today={today} />
         </li>
       ))}
